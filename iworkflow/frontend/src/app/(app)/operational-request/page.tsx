@@ -12,6 +12,7 @@ import {
 import { fmtDate, fmtDateTime, fmtNum, useLocale, useMessages } from "@/lib/i18n";
 import { operationalRequestMessages, orfErrorText } from "@/lib/i18n-operational-request";
 import { orfDemoStore as demoStore, useOperationalRequestData } from "@/lib/operational-request-store";
+import { READ_ONLY } from "@/lib/store";
 
 const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
 const pageSize = 20;
@@ -159,9 +160,11 @@ function OperationalRequestWorkspace() {
           <strong>{mode === "iw_prod" ? t.common.readOnly : t.common.demoLocal}</strong>
           {snapshot && <span>{t.common.updated(date(snapshot.loadedAt))}</span>}
         </div>
-        <div className="flex rounded-md border border-slate-300 bg-white p-0.5" role="group" aria-label={t.common.source}>
-          {([["iw_prod", t.common.production], ["demo", t.common.demo]] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={mode === value} onClick={() => changeMode(value)} className={`rounded px-3 py-1 text-xs font-medium ${mode === value ? "bg-slate-800 text-white" : "text-slate-600 hover:bg-slate-100"}`}>{label}</button>)}
-        </div>
+        {!READ_ONLY && (
+          <div className="flex rounded-md border border-slate-300 bg-white p-0.5" role="group" aria-label={t.common.source}>
+            {([["iw_prod", t.common.production], ["demo", t.common.demo]] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={mode === value} onClick={() => changeMode(value)} className={`rounded px-3 py-1 text-xs font-medium ${mode === value ? "bg-slate-800 text-white" : "text-slate-600 hover:bg-slate-100"}`}>{label}</button>)}
+          </div>
+        )}
       </div>
 
       {loading ? <div role="status" className="flex items-center justify-center gap-2 py-20 text-sm text-slate-600"><Loader2 className="h-5 w-5 animate-spin" />{t.queue.loading}</div> : error ? (

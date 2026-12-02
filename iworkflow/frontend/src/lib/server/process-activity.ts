@@ -18,17 +18,21 @@ export async function getProcessActivity(userId: string, colleagues: string[]): 
   if (hit && Date.now() - hit.at < TTL) return hit.value;
 
   const keys = PROCESSES.flatMap((p) => p.keys);
+  // Activiti columns are "timestamp without time zone" in Vietnam local time, while the DB session TimeZone is not +07
+  // (Etc/GMT+7 = UTC-7), so convert them explicitly before mixing with user_action's timestamptz.
   const { rows } = await getPool().query<Row>(
     `with u as (select unnest($1::text[]) as id),
      acts as (
        select ua.procinst_id as proc, ua.action_date as at, lower(ua.user_name) as who
          from user_action ua where lower(ua.user_name) in (select id from u) and ua.action_date >= now() - make_interval(months => $4)
        union all
-       select t.proc_inst_id_, coalesce(t.end_time_, t.start_time_), lower(t.assignee_)
-         from act_hi_taskinst t where lower(t.assignee_) in (select id from u) and t.start_time_ >= now() - make_interval(months => $4)
+       select t.proc_inst_id_, coalesce(t.end_time_, t.start_time_) at time zone 'Asia/Ho_Chi_Minh', lower(t.assignee_)
+         from act_hi_taskinst t where lower(t.assignee_) in (select id from u)
+          and t.start_time_ >= (now() - make_interval(months => $4)) at time zone 'Asia/Ho_Chi_Minh'
        union all
-       select p.id_, p.start_time_, lower(p.start_user_id_)
-         from act_hi_procinst p where lower(p.start_user_id_) in (select id from u) and p.start_time_ >= now() - make_interval(months => $4)
+       select p.id_, p.start_time_ at time zone 'Asia/Ho_Chi_Minh', lower(p.start_user_id_)
+         from act_hi_procinst p where lower(p.start_user_id_) in (select id from u)
+          and p.start_time_ >= (now() - make_interval(months => $4)) at time zone 'Asia/Ho_Chi_Minh'
      )
      select d.key_ as key, max(a.at) filter (where a.who = $2) as mine, count(*) filter (where a.who = $2)::int as mine_n,
             max(a.at) filter (where a.who <> $2) as dept, count(*) filter (where a.who <> $2)::int as dept_n

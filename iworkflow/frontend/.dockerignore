@@ -6,3 +6,5 @@ tests
 tsconfig.tsbuildinfo
 Dockerfile
 secrets
+deploy
+*.md

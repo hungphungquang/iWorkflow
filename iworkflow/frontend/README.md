@@ -46,37 +46,54 @@ The current BPMN (v11) has up to 6 steps: requester → direct supervisor (only 
 
 Run the focused checks with `npm run test:uniform-request`, then `npm run lint` and `npm run build`.
 
-## Getting Started
+## Sign-in and navigation
 
-First, run the development server:
+- Users sign in with their Windows (AD) account over LDAPS, using the same flow as the legacy iWorkflow: bind with the service account, look up `sAMAccountName`, then bind as the user. The `DOMAIN\` prefix and the `@domain` suffix are accepted. The session is an HMAC-signed `iw_session` cookie (12 h by default).
+- Login lockout: 5 failed attempts per user, or 30 per IP, within 15 minutes locks for 15 minutes. The counters live in process memory, so run a **single instance**. Every failed attempt is a real AD bind and counts toward the AD lockout policy.
+- `src/proxy.ts` sends anonymous page requests to `/login` and returns 401 for anonymous API calls. In prod builds it also redirects the demo-only wireframe routes to `/`.
+- The sidebar "Quy trình" tree is ordered by activity in the last `IW_ACTIVITY_MONTHS` months, using `user_action` and the Activiti task/process history:
+  1. processes the user acted on, most recent first;
+  2. processes the user's department acted on;
+  3. everything else, collapsed under "Quy trình khác".
+- Development without AD: `IW_AUTH=off IW_DEFAULT_USER=<sAMAccountName> npm run dev`. `IW_AUTH=off` is ignored in production builds.
+
+Focused checks: `npm run test:auth`.
+
+## Getting Started
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000). Configuration is read from `.env.local` (see `.env.example`).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Deployment (official, view-only)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Step-by-step operations guide (Vietnamese) for the current Docker host: [DEPLOY.md](./DEPLOY.md). Routine deploy: `python deploy/deploy.py`. It builds locally, uploads, restarts, verifies, and rolls back automatically if verification fails.
 
-## Learn More
+1. Build the image. The Dockerfile bakes in `NEXT_PUBLIC_IW_DATA_SOURCE=prod` and sets `TZ=Asia/Ho_Chi_Minh`, which node-pg needs to read Activiti timestamps correctly.
+   ```bash
+   docker build -t iw-frontend .
+   ```
+2. Create a server-side env file from `.env.example`, for example `~/iw-frontend/runtime.env` (chmod 600). **Never commit it.**
+   - `IW_SESSION_SECRET` (at least 32 random characters) is required.
+   - `IW_DB_PASSWORD` is required.
+   - LDAP settings default to the legacy `ht_tham_so` values. While the domain controller certificate is expired, set `IW_LDAP_TLS_PIN` to its SHA-256 fingerprint. After IT renews the certificate, mount the CA file and use `IW_LDAP_CA_FILE` instead.
+3. Run one container:
+   ```bash
+   docker run -d --name iw-frontend --restart unless-stopped --dns 10.118.29.29 --env-file ~/iw-frontend/runtime.env -p 3000:3000 iw-frontend
+   ```
+   - `--dns` points at the domain DNS (DC VNDC0101). Without it, hosts that can't resolve `apac.bridgestone.com` fail every login and department lookup with `EAI_AGAIN`.
+4. Put it behind the reverse proxy and keep port 3000 unexposed.
+   - The proxy must **overwrite** `X-Forwarded-For` / `X-Real-IP`, because the login lockout uses them per IP.
+   - It must set `X-Forwarded-Proto`. The cookie is marked `Secure` only when this header is `https`, so the site keeps working over plain HTTP.
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+   ```nginx
+   location / {
+     proxy_pass http://127.0.0.1:3000;
+     proxy_set_header Host $host;
+     proxy_set_header X-Real-IP $remote_addr;
+     proxy_set_header X-Forwarded-For $remote_addr;
+     proxy_set_header X-Forwarded-Proto $scheme;
+   }
+   ```

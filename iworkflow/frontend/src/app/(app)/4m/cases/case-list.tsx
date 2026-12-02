@@ -293,7 +293,7 @@ export function CaseList() {
         }
       />
 
-      <div role="tablist" className="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200">
+      <div role="tablist" className="mb-4 flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-slate-200)]">
         {viewIds.map((id) => (
           <button
             key={id}
@@ -301,7 +301,7 @@ export function CaseList() {
             title={t.views[id].hint}
             aria-selected={view === id}
             onClick={() => update({ view: id === "mine" ? null : id, due: null, state: null })}
-            className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium ${view === id ? "border-blue-600 text-blue-700" : "border-transparent text-slate-500 hover:text-slate-800"}`}
+            className={`whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium ${view === id ? "border-blue-600 text-blue-700" : "border-transparent text-slate-500 hover:text-slate-800"}`}
           >
             {t.views[id].label}
             <span className={`ml-1.5 rounded px-1.5 text-xs ${id === "mine" && all.counts.mine ? "bg-red-100 text-red-700" : "bg-slate-100 text-slate-600"}`}>{all.counts[id]}</span>

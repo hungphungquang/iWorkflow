@@ -8,7 +8,8 @@ export const orfDemoStore = createPersistentStore("iw.operational-request.v1", b
 
 export function useOperationalRequestData(source?: string | null) {
   const demo = orfDemoStore.use();
-  const initialMode = source === "demo" ? "demo" : source === "iw_prod" || READ_ONLY ? "iw_prod" : "demo";
+  // Official (iw_prod) builds never show sample data.
+  const initialMode = READ_ONLY || source === "iw_prod" ? "iw_prod" : "demo";
   const [mode, setMode] = useState<"demo" | "iw_prod">(initialMode);
   const [remote, setRemote] = useState<OrfSnapshot | null>(null);
   const [loading, setLoading] = useState(initialMode === "iw_prod");

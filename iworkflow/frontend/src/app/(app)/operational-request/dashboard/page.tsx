@@ -10,6 +10,7 @@ import { sortOrfDepartments, summarizeOrf, type DepartmentSort, type DepartmentS
 import { useOperationalRequestData } from "@/lib/operational-request-store";
 import { fmtDate, fmtDateTime, fmtNum, intlTag, useLocale, useMessages } from "@/lib/i18n";
 import { operationalRequestMessages } from "@/lib/i18n-operational-request";
+import { READ_ONLY } from "@/lib/store";
 
 const breakdownColors: Record<OrfBreakdownKey, string> = { completed: "#10b981", onTime: "#f59e0b", overdue: "#dc2626", rejected: "#7c3aed", cancelled: "#94a3b8" };
 
@@ -52,9 +53,11 @@ export default function OperationalRequestDashboard() {
           <label className="block text-xs text-slate-500">{t.dashboard.period}<select aria-label={t.dashboard.periodLabel} value={months} onChange={(event) => setMonths(Number(event.target.value) as 3 | 6 | 12)} className={`${inputClass} mt-1 block w-40`}>{([3, 6, 12] as const).map((count) => <option key={count} value={count}>{t.dashboard.recentMonths(count)}</option>)}</select></label>
           <label className="block min-w-0 text-xs text-slate-500">{t.common.department}<select aria-label={t.dashboard.departmentLabel} value={department} onChange={(event) => setDepartment(event.target.value)} className={`${inputClass} mt-1 block max-w-full sm:w-56`}><option value="">{t.common.allDepartments}</option>{departments.map((unit) => <option key={unit} value={unit}>{departmentName(unit)}</option>)}</select></label>
         </div>
-        <div className="flex rounded-md border border-slate-300 bg-white p-0.5" role="group" aria-label={t.dashboard.sourceLabel}>
-          {([["iw_prod", t.common.production], ["demo", t.common.demo]] as const).map(([source, label]) => <button key={source} type="button" aria-pressed={mode === source} onClick={() => { setMode(source); setDepartment(""); }} className={`rounded px-3 py-1.5 text-xs font-medium ${mode === source ? "bg-slate-800 text-white" : "text-slate-600 hover:bg-slate-100"}`}>{label}</button>)}
-        </div>
+        {!READ_ONLY && (
+          <div className="flex rounded-md border border-slate-300 bg-white p-0.5" role="group" aria-label={t.dashboard.sourceLabel}>
+            {([["iw_prod", t.common.production], ["demo", t.common.demo]] as const).map(([source, label]) => <button key={source} type="button" aria-pressed={mode === source} onClick={() => { setMode(source); setDepartment(""); }} className={`rounded px-3 py-1.5 text-xs font-medium ${mode === source ? "bg-slate-800 text-white" : "text-slate-600 hover:bg-slate-100"}`}>{label}</button>)}
+          </div>
+        )}
       </div>
 
       <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-500">

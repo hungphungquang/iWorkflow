@@ -9,6 +9,7 @@ import { applyReview, groupReviewCases, isCaseOverdue, reviewAssignee, reviewSta
 import { fmtDateTime, fmtNum, useLocale, useMessages } from "@/lib/i18n";
 import { reviewErrorText, workingStandardMessages } from "@/lib/i18n-working-standard";
 import { reviewDemoStore as demoStore, useWorkingStandardData } from "@/lib/working-standard-store";
+import { READ_ONLY } from "@/lib/store";
 const isOpen = (review: StandardReview) => !review.endedAt;
 const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
 const pageSize = 20;
@@ -125,9 +126,11 @@ function WorkingStandardQueue() {
           <strong>{mode === "iw_prod" ? t.common.readOnly : t.common.demoLocal}</strong>
           {snapshot && <span>{t.common.updated(date(snapshot.loadedAt))}</span>}
         </div>
-        <div className="flex rounded-md border border-slate-300 bg-white p-0.5" role="group" aria-label={t.common.source}>
-          {([ ["iw_prod", t.common.production], ["demo", t.common.demo] ] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={mode === value} onClick={() => changeMode(value)} className={`rounded px-3 py-1 text-xs font-medium ${mode === value ? "bg-slate-800 text-white" : "text-slate-600 hover:bg-slate-100"}`}>{label}</button>)}
-        </div>
+        {!READ_ONLY && (
+          <div className="flex rounded-md border border-slate-300 bg-white p-0.5" role="group" aria-label={t.common.source}>
+            {([ ["iw_prod", t.common.production], ["demo", t.common.demo] ] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={mode === value} onClick={() => changeMode(value)} className={`rounded px-3 py-1 text-xs font-medium ${mode === value ? "bg-slate-800 text-white" : "text-slate-600 hover:bg-slate-100"}`}>{label}</button>)}
+          </div>
+        )}
       </div>
 
       {mode === "iw_prod" && loading ? <div role="status" className="flex items-center justify-center gap-2 py-20 text-sm text-slate-600"><Loader2 className="h-5 w-5 animate-spin" />{t.queue.loading}</div> : mode === "iw_prod" && error ? (
@@ -149,7 +152,7 @@ function WorkingStandardQueue() {
         {since && <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-blue-700"><span>{t.queue.startedSince(date(since))}</span><button type="button" className="underline" onClick={() => { setSince(""); setPage(0); }}>{t.queue.clearPeriod}</button></div>}
         {reviewStatus !== "all" && <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-blue-700"><span>{t.queue.reviewScope(reviewStatus === "open" ? t.common.inProgress : reviewStatus === "overdue" ? t.common.overdue : stageLabel[reviewStatus as keyof typeof stageLabel] || reviewStatus)}</span><button type="button" className="underline" onClick={() => { setReviewStatus("all"); resetSelection(); }}>{t.queue.clearReviewScope}</button></div>}
 
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(16rem,0.65fr)_minmax(0,1.65fr)]">
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(17rem,0.7fr)_minmax(0,1.6fr)]">
           <section aria-label={t.queue.caseList} className={`min-w-0 lg:sticky lg:top-0 ${mobileDetail ? "hidden lg:block" : ""}`}>
             <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold text-slate-900">{t.queue.caseHeading} <span className="ml-1 font-normal text-slate-500">({number(filtered.length)})</span></h2></div>
             <div className="relative mb-2"><Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" /><input aria-label={t.queue.caseSearch} placeholder={t.queue.searchPlaceholder} className={`${inputClass} pl-9`} value={query} onChange={(event) => { setQuery(event.target.value); resetSelection(); }} /></div>

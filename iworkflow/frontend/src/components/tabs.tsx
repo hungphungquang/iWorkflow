@@ -9,14 +9,14 @@ export function Tabs({ items }: { items: TabItem[] }) {
   const current = items.find((i) => i.id === active) ?? items[0];
   return (
     <div>
-      <div role="tablist" className="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200">
+      <div role="tablist" className="mb-4 flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-slate-200)]">
         {items.map((item) => (
           <button
             key={item.id}
             role="tab"
             aria-selected={item.id === current.id}
             onClick={() => setActive(item.id)}
-            className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium ${
+            className={`whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium ${
               item.id === current.id ? "border-blue-600 text-blue-700" : "border-transparent text-slate-500 hover:text-slate-800"
             }`}
           >
