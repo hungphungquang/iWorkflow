@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mẫu C – Bàn làm việc chia đôi · iWorkflow</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+  :root { --bg: #f4f5fb; --border: #e5e7f0; --text: #1e1b4b; --sub: #6b7194; --accent: #4f46e5; --accent-soft: #eef2ff; --radius: 16px; --pad: 20px; --fs: 14px; }
+  body { display: flex; height: 100vh; }
+  .rail { width: 68px; flex: none; background: #1e1b4b; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 0; }
+  .rail .logo { width: 40px; height: 40px; border-radius: 12px; background: #fff; color: var(--accent); display: grid; place-items: center; font-weight: 700; margin-bottom: 14px; }
+  .rail a { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: #a5b4fc; font-size: 18px; }
+  .rail a.on { background: var(--accent); color: #fff; } .rail .sp { flex: 1; }
+  .panel { width: 228px; flex: none; background: #fff; border-right: 1px solid var(--border); padding: 20px 14px; display: flex; flex-direction: column; gap: 4px; }
+  .panel h2 { font-size: 1.05em; font-weight: 700; padding: 0 8px; } .panel h2 + .sub { padding: 0 8px; margin-bottom: 14px; }
+  .panel a { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; color: var(--sub); font-weight: 500; }
+  .panel a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .panel a span:not(.tag-soon) { flex: 1; } .panel hr { border: 0; border-top: 1px solid var(--border); margin: 10px 0; width: 100%; }
+  .panel .sp { flex: 1; }
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .top { display: flex; align-items: center; gap: 12px; padding: 16px 28px 0; }
+  .top .field { border-radius: 999px; padding: 9px 16px; }
+  .avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 600; font-size: 12px; }
+  .page { flex: 1; padding: 20px 28px 80px; min-height: 0; }
+  .card { border: 0; box-shadow: 0 1px 3px rgb(30 27 75 / 0.06), 0 8px 24px rgb(30 27 75 / 0.04); }
+  .hero { background: linear-gradient(120deg, #312e81, #4f46e5); color: #fff; border-radius: 20px; padding: 24px 26px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 2fr); gap: 24px; align-items: center; }
+  .hero h1 { font-size: 1.5em; font-weight: 700; } .hero p { color: #c7d2fe; margin-top: 4px; }
+  .hero .row { margin-top: 16px; } .hero .btn { background: rgb(255 255 255 / 0.12); border-color: rgb(255 255 255 / 0.25); color: #fff; }
+  .hero .btn.primary { background: #fff; color: var(--accent); }
+  .hero .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .hero .kpi { background: rgb(255 255 255 / 0.1); border: 0; border-radius: 14px; padding: 12px 14px; }
+  .hero .kpi-l, .hero .kpi-h { color: #c7d2fe; } .hero .kpi-v, .hero .kpi.ok .kpi-v, .hero .kpi.warn .kpi-v { color: #fff; font-size: 1.6em; }
+  .hero .kpi.bad .kpi-v { color: #fca5a5; }
+  .g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 18px; }
+  .g3 { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 18px; margin-top: 18px; }
+  .work { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 18px; height: 100%; }
+  .listcol { display: flex; flex-direction: column; min-height: 0; padding: 0; overflow: hidden; }
+  .listcol header { padding: 16px 16px 10px; display: grid; gap: 10px; }
+  .seg { display: flex; background: var(--bg); border-radius: 10px; padding: 3px; font-size: 0.86em; }
+  .seg span { flex: 1; text-align: center; padding: 5px 4px; border-radius: 8px; color: var(--sub); white-space: nowrap; }
+  .seg .on { background: #fff; color: var(--accent); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+  .cards { flex: 1; overflow: auto; padding: 0 10px 10px; display: grid; gap: 6px; align-content: start; }
+  .cards li { padding: 12px; border-radius: 12px; border: 1px solid transparent; cursor: pointer; display: grid; gap: 4px; }
+  .cards li:hover { background: var(--bg); } .cards li.sel { background: var(--accent-soft); border-color: #c7d2fe; }
+  .cards li div { display: flex; justify-content: space-between; align-items: center; } .cards p { font-weight: 500; font-size: 0.95em; } .cards small { color: var(--sub); }
+  .listcol footer { padding: 10px 16px; border-top: 1px solid var(--border); color: var(--sub); font-size: 0.86em; display: flex; justify-content: space-between; }
+  .detcol { overflow: auto; display: grid; gap: 18px; align-content: start; padding-bottom: 4px; }
+  .detcol h2 { font-size: 1.2em; font-weight: 700; margin: 6px 0 10px; }
+  .detcol .stepper li { min-width: 74px; }
+  .detcol .kv { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dg { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .approve { border-radius: 16px; background: #fff; border: 1px dashed #c7d2fe; position: sticky; bottom: 0; }
+  @media (max-width: 1100px) { .panel { display: none; } .hero, .g2, .g3, .work, .dg { grid-template-columns: 1fr; } .work { height: auto; } .cards { max-height: 320px; } }
+</style>
+</head>
+<body data-name="Mẫu C · Bàn làm việc chia đôi">
+<nav class="rail" aria-label="Quy trình">
+  <span class="logo">iW</span>
+  <a title="Tổng quan chung"><i data-i="home"></i></a>
+  <a title="4M Change"><i data-i="gauge"></i></a>
+  <a title="Working Standard"><i data-i="clip"></i></a>
+  <a class="on" title="Operational Request"><i data-i="box"></i></a>
+  <a title="Company Uniform"><i data-i="shirt"></i></a>
+  <span class="sp"></span>
+  <a title="Tra cứu"><i data-i="search"></i></a>
+  <a title="Thông báo"><i data-i="bell"></i></a>
+</nav>
+<aside class="panel">
+  <h2>Operational Request</h2><span class="sub">Yêu cầu vận hành · 8 bước</span>
+  <a data-go="dashboard" href="#dashboard"><i data-i="grid"></i><span>Dashboard</span></a>
+  <a data-go="list" href="#list"><i data-i="list"></i><span>Yêu cầu</span><small>3.074</small></a>
+  <hr>
+  <a class="soon"><i data-i="inbox"></i><span>Chờ tôi duyệt</span><span class="tag-soon">GĐ 2</span></a>
+  <a class="soon"><i data-i="plus"></i><span>Tạo yêu cầu</span><span class="tag-soon">GĐ 2</span></a>
+  <a class="soon"><i data-i="file"></i><span>Bản nháp của tôi</span><span class="tag-soon">GĐ 2</span></a>
+  <span class="sp"></span>
+  <span class="readonly">iw_prod · chỉ xem</span><span class="sub">Cập nhật 02/12/2026 08:45</span>
+</aside>
+
+<div class="main">
+  <header class="top">
+    <span class="field wide"><i data-i="search"></i>Tìm mã yêu cầu, tiêu đề, barcode…</span>
+    <span class="grow"></span>
+    <span class="field">VI · EN</span>
+    <span class="avatar">NH</span>
+  </header>
+
+  <main class="page scroll">
+    <!-- ============ DASHBOARD ============ -->
+    <section data-screen="dashboard">
+      <div class="hero">
+        <div>
+          <h1>Operational Request Form</h1>
+          <p>12 tháng gần nhất · tất cả bộ phận</p>
+          <div class="row"><a class="btn primary" href="#list"><i data-i="list"></i>Mở danh sách</a><span class="btn">Đổi kỳ <i data-i="down"></i></span><span class="btn soon"><i data-i="plus"></i>Tạo yêu cầu</span></div>
+        </div>
+        <div class="kpis" data-fill="kpis"></div>
+      </div>
+      <div class="g2">
+        <div class="card"><h3>Trạng thái yêu cầu</h3><span class="sub">Yêu cầu tạo trong kỳ</span><div data-fill="donut"></div></div>
+        <div class="card"><h3>Xu hướng theo tháng</h3><span class="sub">Tạo mới và hoàn thành</span><div data-fill="monthly"></div></div>
+      </div>
+      <div class="g3">
+        <div class="card"><h3>Tồn đọng theo bước</h3><span class="sub">3.074 yêu cầu đang mở, mọi thời kỳ</span><div data-fill="stages"></div></div>
+        <div class="card"><h3>Tuổi tồn đọng</h3><span class="sub">Tính từ ngày tạo</span><div data-fill="aging"></div></div>
+      </div>
+      <div class="g3">
+        <div class="card"><h3>Theo bộ phận</h3><span class="sub">Bấm vào số để mở danh sách</span>
+          <table class="tbl num"><thead><tr><th>Bộ phận</th><th>Đã tạo</th><th>Hoàn thành</th><th>Trong hạn</th><th>Quá hạn</th><th>Từ chối/Hủy</th><th>Tồn đọng</th></tr></thead><tbody data-fill="departments"></tbody></table></div>
+        <div class="card"><h3>Người giữ nhiều việc nhất</h3><span class="sub">Yêu cầu đang chờ xử lý</span><div data-fill="approvers"></div></div>
+      </div>
+    </section>
+
+    <!-- ============ LIST + DETAIL (split view) ============ -->
+    <section data-screen="list detail" style="height:100%">
+      <div class="work">
+        <div class="card listcol">
+          <header>
+            <div class="seg"><span class="on">Tất cả</span><span>Đang mở</span><span>Quá hạn</span><span>Xong</span></div>
+            <div class="row"><span class="field grow"><i data-i="search"></i>Lọc trong danh sách…</span><span class="field"><i data-i="filter"></i></span></div>
+          </header>
+          <ul class="cards" data-fill="reqcards"></ul>
+          <footer><span>1–12 / 4.122</span><span>Trang 1 / 344 ›</span></footer>
+        </div>
+        <div class="detcol">
+          <div class="card">
+            <div class="row"><span class="code">FI-2026-0412</span><span class="pill bad">Quá hạn 12 ngày</span><span class="pill warn">Bước 5/8</span><span class="grow"></span><a class="btn"><i data-i="ext"></i>Mở trên iWorkflow hiện tại</a></div>
+            <h2>Chuyển 240 lốp 205/55R16 sang Yusen để kiểm tra lại ngoại quan</h2>
+            <div data-fill="stepper"></div>
+          </div>
+          <div class="dg">
+            <div style="display:grid;gap:18px">
+              <div class="card"><h3>Thông tin yêu cầu</h3><span class="sub">Dữ liệu từ biểu mẫu gốc</span><div data-fill="info"></div>
+                <p style="margin-top:14px"><span class="sub">Lý do</span><br>Phát hiện vết xước ở hông lốp trên một số sản phẩm của lô 2611A, cần chuyển toàn bộ lô sang kho Yusen để kiểm tra lại ngoại quan 100%.</p></div>
+              <div class="card"><h3>Tệp đính kèm</h3><span class="sub">2 tệp</span><div data-fill="files"></div></div>
+            </div>
+            <div class="card"><h3>Lịch sử xử lý</h3><span class="sub">8 bước theo quy trình</span><div data-fill="history"></div></div>
+          </div>
+          <div class="approve"><i data-i="lock"></i><p><b>Khu vực phê duyệt</b> – hiện chỉ xem; sẽ mở ở giai đoạn 2.</p>
+            <span class="btn primary soon">Phê duyệt</span><span class="btn soon">Yêu cầu sửa</span><span class="btn soon">Từ chối</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="shared.js"></script>
+</body>
+</html>

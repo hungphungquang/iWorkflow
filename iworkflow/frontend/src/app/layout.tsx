@@ -9,8 +9,8 @@ const sans = Be_Vietnam_Pro({
 });
 
 export const metadata: Metadata = {
-  title: "iWorkflow 2.0 – Wireframe",
-  description: "Wireframe giao diện iWorkflow phiên bản mới (Next.js) để duyệt",
+  title: "iWorkflow · BTMV",
+  description: "iWorkflow – hệ thống quy trình điện tử Bridgestone Tire Manufacturing Vietnam",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

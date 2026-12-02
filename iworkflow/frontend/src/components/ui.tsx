@@ -15,7 +15,7 @@ export function PageHeader({ title, description, actions }: { title: string; des
 
 export function Card({ title, actions, children, className = "" }: { title?: string; actions?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={`min-w-0 rounded-lg border border-slate-200 bg-white ${className}`}>
+    <section className={`min-w-0 rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgb(15_23_42/0.04)] ${className}`}>
       {title && (
         <header className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
           <h2 className="text-sm font-semibold text-slate-800">{title}</h2>
@@ -62,7 +62,7 @@ export function LinkButton({ href, variant, children }: { href: string; variant?
 export function StatCard({ label, value, hint, tone = "gray" }: { label: string; value: string; hint?: string; tone?: "gray" | "red" | "amber" | "green" }) {
   const accent = { gray: "text-slate-900", red: "text-red-600", amber: "text-amber-600", green: "text-emerald-600" }[tone];
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4">
+    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgb(15_23_42/0.04)]">
       <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
       <p className={`mt-2 text-2xl font-semibold ${accent}`}>{value}</p>
       {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
@@ -70,8 +70,9 @@ export function StatCard({ label, value, hint, tone = "gray" }: { label: string;
   );
 }
 
-/** Reviewer annotation explaining intended behaviour; not part of the final UI. */
+/** Reviewer annotation explaining intended behaviour; demo/wireframe only — renders nothing on iw_prod data. */
 export function WireNote({ children }: { children: ReactNode }) {
+  if (process.env.NEXT_PUBLIC_IW_DATA_SOURCE === "prod") return null;
   return (
     <div className="rounded-md border border-dashed border-amber-400 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
       <span className="mr-1 font-semibold">Ghi chú wireframe:</span>

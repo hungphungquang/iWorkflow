@@ -10,7 +10,7 @@ import { caseState, currentStepLabel, fold, PROCESS_KEY, PROCESS_NAME, searchCas
 import { fmtDate } from "@/lib/i18n";
 import { processByKey, tasks } from "@/lib/mock";
 import { personName } from "@/lib/people";
-import { useDb } from "@/lib/store";
+import { READ_ONLY, useDb } from "@/lib/store";
 
 type Scope = "all" | "running" | "finished";
 const scopes: [Scope, string][] = [
@@ -89,7 +89,8 @@ export function SearchPage() {
         .sort((a, b) => b.hits.length - a.hits.length || b.c.updatedAt.localeCompare(a.c.updatedAt))
     : [];
   const terms = fold(q).split(/\s+/).filter(Boolean);
-  const other = terms.length
+  // Other processes only exist as mock tasks in demo mode.
+  const other = terms.length && !READ_ONLY
     ? tasks.filter((t) => {
         if (t.processKey === PROCESS_KEY || !inScope(true)) return false;
         const hay = fold([t.code, t.title, t.step, t.requester, t.processKey, processByKey(t.processKey)?.name ?? ""].join(" "));

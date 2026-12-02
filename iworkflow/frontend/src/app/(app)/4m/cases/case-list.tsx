@@ -30,7 +30,7 @@ import {
 import { common, fmtDate, fmtDateTime, stepNames, useLocale, useMessages, type Locale } from "@/lib/i18n";
 import { caseStepLabel, phase2AgeLabel, phase2Names, taskKindNames } from "@/lib/i18n-4m";
 import { people, personName } from "@/lib/people";
-import { deleteView, saveView, useDb } from "@/lib/store";
+import { deleteView, READ_ONLY, saveView, useDb } from "@/lib/store";
 
 type View = "mine" | "running" | "finished" | "shared" | "all";
 const viewIds: View[] = ["mine", "running", "finished", "shared", "all"];
@@ -284,9 +284,11 @@ export function CaseList() {
             <button className={buttonClass()} onClick={exportCsv}>
               <Download className="h-4 w-4" /> {t.exportCsv}
             </button>
-            <Link href="/4m/new" className={buttonClass("primary")}>
-              <FilePlus2 className="h-4 w-4" /> {c0.nav.new4m}
-            </Link>
+            {!READ_ONLY && (
+              <Link href="/4m/new" className={buttonClass("primary")}>
+                <FilePlus2 className="h-4 w-4" /> {c0.nav.new4m}
+              </Link>
+            )}
           </>
         }
       />

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iWorkflow – Các mẫu giao diện để duyệt</title>
+<style>
+  body { margin: 0; font: 15px/1.55 "Segoe UI", system-ui, sans-serif; background: #f5f7fa; color: #0f172a; }
+  main { max-width: 1080px; margin: 0 auto; padding: 48px 24px; }
+  h1 { font-size: 26px; margin: 0 0 6px; } p { margin: 0; color: #475569; }
+  .note { margin-top: 14px; padding: 10px 14px; border-left: 3px solid #d97706; background: #fffbeb; color: #78350f; font-size: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin-top: 28px; }
+  .tpl { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+  .tpl h2 { font-size: 18px; margin: 0; } .tpl ul { margin: 0; padding-left: 18px; color: #475569; font-size: 14px; flex: 1; }
+  .sw { display: flex; gap: 6px; } .sw i { width: 22px; height: 22px; border-radius: 6px; }
+  .links { display: flex; gap: 8px; flex-wrap: wrap; }
+  .links a { padding: 7px 12px; border-radius: 8px; border: 1px solid #cbd5e1; text-decoration: none; color: #0f172a; font-size: 13px; font-weight: 600; }
+  .links a:first-child { background: #0f172a; border-color: #0f172a; color: #fff; }
+</style>
+</head>
+<body>
+<main>
+  <h1>iWorkflow – các mẫu giao diện để duyệt</h1>
+  <p>Ba hướng thiết kế cho cùng một quy trình (Operational Request Form), mỗi mẫu gồm ba màn hình: Dashboard, Tổng hợp (danh sách) và Chi tiết. Dùng thanh đen ở cuối mỗi trang để chuyển màn hình.</p>
+  <p class="note">Số liệu, tên người và mã yêu cầu trong các mẫu là dữ liệu minh họa, không phải dữ liệu iw_prod. Các mục gắn nhãn “GĐ 2” là vị trí dành sẵn cho chức năng tạo và phê duyệt, hiện bị khóa.</p>
+  <div class="grid">
+    <div class="tpl">
+      <div class="sw"><i style="background:#2563eb"></i><i style="background:#fff;border:1px solid #e2e8f0"></i><i style="background:#f5f7fa;border:1px solid #e2e8f0"></i></div>
+      <h2>Mẫu A · Sidebar theo quy trình</h2>
+      <ul><li>Menu trái gom theo từng quy trình, mỗi quy trình có Dashboard, Danh sách, Tạo, Chờ duyệt.</li><li>Nền sáng, thẻ bo tròn, gần với giao diện hiện tại nên chuyển đổi nhanh nhất.</li><li>Chi tiết là một trang riêng, lịch sử ở cột phải.</li></ul>
+      <div class="links"><a href="a-sidebar.html#dashboard">Dashboard</a><a href="a-sidebar.html#list">Tổng hợp</a><a href="a-sidebar.html#detail">Chi tiết</a></div>
+    </div>
+    <div class="tpl">
+      <div class="sw"><i style="background:#111318"></i><i style="background:#c8102e"></i><i style="background:#f3f4f6;border:1px solid #d9dde3"></i></div>
+      <h2>Mẫu B · Thanh điều hướng trên</h2>
+      <ul><li>Quy trình nằm trên thanh ngang tối màu, bên dưới là các tab của quy trình.</li><li>Mật độ cao, chữ nhỏ hơn, toàn bộ chiều ngang dành cho bảng số liệu.</li><li>Danh sách có cột lọc bên trái kèm số lượng; nút phê duyệt nằm ngay đầu trang chi tiết.</li></ul>
+      <div class="links"><a href="b-topnav.html#dashboard">Dashboard</a><a href="b-topnav.html#list">Tổng hợp</a><a href="b-topnav.html#detail">Chi tiết</a></div>
+    </div>
+    <div class="tpl">
+      <div class="sw"><i style="background:#1e1b4b"></i><i style="background:#4f46e5"></i><i style="background:#f4f5fb;border:1px solid #e5e7f0"></i></div>
+      <h2>Mẫu C · Bàn làm việc chia đôi</h2>
+      <ul><li>Thanh biểu tượng hẹp chọn quy trình, cột thứ hai là menu của quy trình đó.</li><li>Danh sách và chi tiết cùng một màn hình, bấm một dòng là xem ngay, hợp với người duyệt nhiều hồ sơ liên tiếp.</li><li>Thoáng, hiện đại hơn; ít dòng trên một màn hình hơn mẫu B.</li></ul>
+      <div class="links"><a href="c-workbench.html#dashboard">Dashboard</a><a href="c-workbench.html#list">Tổng hợp + Chi tiết</a></div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

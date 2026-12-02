@@ -8,7 +8,7 @@ import { caseState, dueStatus, hoursBetween, openTasks, participants, PROCESS_KE
 import { common, fmtDayMonth, fmtLongDate, fmtNum, intlTag, useLocale, useMessages, type Locale } from "@/lib/i18n";
 import { processByKey, tasks as legacyTasks } from "@/lib/mock";
 import { personName } from "@/lib/people";
-import { useDb, useMe } from "@/lib/store";
+import { READ_ONLY, useDb, useMe } from "@/lib/store";
 import { CardLink, caseStepLabel, DueTag, dueColor, dueOrder, dueRank, Empty, StateTag, taskStepLabel } from "./dashboards/dash-ui";
 
 const vi = {
@@ -150,9 +150,11 @@ export function HomeDashboard() {
         description={`${fmtLongDate(now, locale)} · ${t.summary(n(rows.length), n(overdue))}`}
         actions={
           <>
-            <LinkButton href="/4m/new" variant="primary">
-              {t.new4m}
-            </LinkButton>
+            {!READ_ONLY && (
+              <LinkButton href="/4m/new" variant="primary">
+                {t.new4m}
+              </LinkButton>
+            )}
             <LinkButton href="/4m/cases?view=mine">{t.myWork}</LinkButton>
           </>
         }

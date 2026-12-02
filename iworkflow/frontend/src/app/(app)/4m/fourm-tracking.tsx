@@ -8,7 +8,7 @@ import { caseState, dueStatus, hoursBetween, openTasks, PHASE2_AGES, phase2AgeOf
 import { common, fmtNum, intlTag, stepNames, useLocale, useMessages, type Locale } from "@/lib/i18n";
 import { phase2AgeLabel, phase2Names, taskStepLabel } from "@/lib/i18n-4m";
 import { personName } from "@/lib/people";
-import { useDb } from "@/lib/store";
+import { READ_ONLY, useDb } from "@/lib/store";
 import { CardLink, DueTag, Empty, median, stateColor, stateOrder } from "../dashboards/dash-ui";
 
 const vi = {
@@ -224,9 +224,11 @@ export function FourMTracking() {
         actions={
           <>
             <LinkButton href="/4m/cases?view=all">{t.list}</LinkButton>
-            <LinkButton href="/4m/new" variant="primary">
-              {c0.nav.new4m}
-            </LinkButton>
+            {!READ_ONLY && (
+              <LinkButton href="/4m/new" variant="primary">
+                {c0.nav.new4m}
+              </LinkButton>
+            )}
           </>
         }
       />

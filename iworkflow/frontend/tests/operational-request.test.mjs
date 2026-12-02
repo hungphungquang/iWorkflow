@@ -183,6 +183,8 @@ test("dashboard summary separates the period cohort from the all-time backlog", 
   assert.equal(summary.rejected, 1);
   assert.equal(summary.completionRate, 100 / 9);
   assert.equal(summary.backlog, 8);
+  assert.equal(summary.backlogInPeriod, summary.pending);
+  assert.equal(summary.backlogOldest, demo.requests.find((request) => request.startedAt.startsWith("2025")).startedAt);
   assert.equal(summary.backlogStale, 1);
   assert.equal(summary.aging.reduce((total, item) => total + item.value, 0), summary.backlog);
   assert.equal(summary.aging[4].value, 1);

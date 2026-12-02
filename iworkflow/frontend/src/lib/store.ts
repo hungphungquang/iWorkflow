@@ -5,6 +5,7 @@ import { useSyncExternalStore } from "react";
 import { addHours, applyCase, buildSeed, createCase, nextCode, NOW0, type CaseAction, type FourMCase, type NewNote, type Note, type RequestData } from "./fourm-case";
 import { replaceSections, type Section } from "./fourm";
 import { org, personById, personName, replaceDirectory, type Person } from "./people";
+import { loadSession, useSession } from "./session-client";
 
 export function createPersistentStore<T>(key: string, init: () => T) {
   const initial = init();
@@ -96,7 +97,15 @@ const store = READ_ONLY ? createMemoryStore<Db>({ now: NOW0, me: "", cases: [], 
 export const useDb = store.use;
 
 const GUEST: Person = { id: "", name: "Đang tải…", email: "", section: "", title: "" };
-export const useMe = () => personById(store.use().me) ?? GUEST;
+/** Current person: the 4M directory entry of the signed-in user, else the AD identity from the session. */
+export const useMe = () => {
+  const me = store.use().me;
+  const { user } = useSession();
+  const person = personById(me);
+  if (person) return person;
+  if (READ_ONLY && user) return { id: user.id, name: user.name, email: user.email, section: user.department, title: user.title } satisfies Person;
+  return GUEST;
+};
 
 // ---- iw_prod read-only snapshot -------------------------------------------------------------
 
@@ -130,13 +139,16 @@ export async function loadProdSnapshot(refresh = false) {
   started = true;
   prodStatus.set((s) => ({ ...s, state: "loading", error: undefined }));
   try {
-    const res = await fetch(`/api/4m/snapshot${refresh ? "?refresh=1" : ""}`, { cache: "no-store" });
+    const [res, session] = await Promise.all([fetch(`/api/4m/snapshot${refresh ? "?refresh=1" : ""}`, { cache: "no-store" }), loadSession()]);
     const snap = (await res.json()) as ProdSnapshot & { error?: string };
     if (!res.ok) throw new Error(snap.error ?? `HTTP ${res.status}`);
     replaceDirectory(snap.people, snap.org);
     replaceSections(snap.sections.map((s) => ({ ...s, manager: s.manager ? personName(s.manager) : "", gm: s.gm ? personName(s.gm) : "" })));
-    const saved = readLocal<string>(ME_KEY, "");
-    const me = [saved, store.get().me, snap.defaultMe].find((id) => id && personById(id)) ?? snap.people[0]?.id ?? "";
+    // Signed in: always the session user (matched case-insensitively against Activiti ids). Without login (dev): act-as choice.
+    const signedIn = session.authEnabled ? session.user?.id : undefined;
+    const me = signedIn
+      ? (snap.people.find((p) => p.id.toLowerCase() === signedIn)?.id ?? signedIn)
+      : ([readLocal<string>(ME_KEY, ""), store.get().me, snap.defaultMe].find((id) => id && personById(id)) ?? snap.people[0]?.id ?? "");
     store.set({ now: snap.now, me, cases: snap.cases, notes: [], views: readLocal<SavedView[]>(VIEWS_KEY, []) });
     prodStatus.set({ state: "ready", loadedAt: snap.loadedAt, count: snap.cases.length });
   } catch (e) {

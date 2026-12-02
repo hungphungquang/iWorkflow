@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mẫu A – Sidebar theo quy trình · iWorkflow</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+  :root { --bg: #f5f7fa; --accent: #2563eb; --accent-soft: #eff6ff; --radius: 12px; }
+  body { display: flex; }
+  .side { width: 256px; flex: none; background: #fff; border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+  .brand { height: 60px; display: flex; align-items: center; gap: 10px; padding: 0 18px; border-bottom: 1px solid var(--border); }
+  .logo { width: 34px; height: 34px; border-radius: 9px; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 700; }
+  .side nav { flex: 1; overflow: auto; padding: 12px 10px; }
+  .side h4 { margin: 14px 8px 6px; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: #94a3b8; }
+  .nav { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: #475569; }
+  .nav:hover { background: #f8fafc; } .nav b { font-weight: 500; flex: 1; } .nav small { color: #94a3b8; }
+  .nav.open { color: var(--text); } .nav.open b { font-weight: 600; }
+  .subnav { margin: 2px 0 6px 21px; padding-left: 12px; border-left: 1px solid var(--border); display: grid; gap: 1px; }
+  .subnav a { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 7px; font-size: 0.93em; color: #475569; }
+  .subnav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .subnav a span:not(.tag-soon) { flex: 1; }
+  .side footer { padding: 12px 18px; border-top: 1px solid var(--border); }
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; height: 100vh; }
+  .top { height: 60px; flex: none; background: #fff; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; padding: 0 24px; }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 600; font-size: 12px; }
+  .page { flex: 1; padding: 24px 28px 80px; }
+  .head { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .head h1 { font-size: 1.45em; font-weight: 600; }
+  .crumb { font-size: 0.85em; color: var(--sub); margin-bottom: 4px; display: flex; gap: 6px; align-items: center; }
+  .g2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; margin-top: 16px; }
+  .g2.rev { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+  .card { box-shadow: 0 1px 2px rgb(15 23 42 / 0.04); }
+  .tablecard { padding: 0; overflow: hidden; }
+  .foot { display: flex; align-items: center; gap: 10px; padding: 10px 14px; color: var(--sub); font-size: 0.88em; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .chip { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: #fff; font-size: 0.88em; color: #475569; }
+  .chip.on { background: var(--text); border-color: var(--text); color: #fff; }
+  .detail { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); gap: 16px; align-items: start; }
+  .stack { display: grid; gap: 16px; }
+  @media (max-width: 1000px) { .side { display: none; } .g2, .g2.rev, .detail { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body data-name="Mẫu A · Sidebar theo quy trình">
+<aside class="side">
+  <div class="brand"><span class="logo">iW</span><div><b>iWorkflow</b><div class="sub">BTMV</div></div></div>
+  <nav>
+    <a class="nav" href="#dashboard"><i data-i="home"></i><b>Tổng quan chung</b></a>
+    <a class="nav soon"><i data-i="inbox"></i><b>Việc chờ tôi duyệt</b><span class="tag-soon">GĐ 2</span></a>
+    <h4>Quy trình</h4>
+    <a class="nav"><i data-i="gauge"></i><b>4M Change</b><i data-i="chev"></i></a>
+    <a class="nav"><i data-i="clip"></i><b>Working Standard</b><i data-i="chev"></i></a>
+    <a class="nav open"><i data-i="box"></i><b>Operational Request</b><i data-i="down"></i></a>
+    <div class="subnav">
+      <a data-go="dashboard" href="#dashboard"><span>Dashboard</span></a>
+      <a data-go="list" href="#list"><span>Danh sách yêu cầu</span><small>3.074</small></a>
+      <a class="soon"><span>Tạo yêu cầu</span><span class="tag-soon">GĐ 2</span></a>
+      <a class="soon"><span>Chờ phê duyệt</span><span class="tag-soon">GĐ 2</span></a>
+    </div>
+    <a class="nav"><i data-i="shirt"></i><b>Company Uniform</b><i data-i="chev"></i></a>
+    <h4>Khác</h4>
+    <a class="nav"><i data-i="search"></i><b>Tra cứu hồ sơ</b></a>
+    <a class="nav"><i data-i="chart"></i><b>Báo cáo</b></a>
+  </nav>
+  <footer><span class="readonly">Dữ liệu iw_prod · chỉ xem</span><div class="sub">Cập nhật 02/12/2026 08:45</div></footer>
+</aside>
+
+<div class="main">
+  <header class="top">
+    <span class="field wide"><i data-i="search"></i>Tìm mã yêu cầu, tiêu đề, người lập…</span>
+    <span class="grow"></span>
+    <span class="field">VI · EN</span>
+    <i data-i="bell"></i>
+    <span class="avatar">NH</span><div><b>Nguyễn Văn Hải</b><div class="sub">PIC · FI</div></div>
+  </header>
+
+  <main class="page scroll">
+    <!-- ============ DASHBOARD ============ -->
+    <section data-screen="dashboard">
+      <div class="head">
+        <div class="grow"><div class="crumb">Quy trình <i data-i="chev"></i> Operational Request</div><h1>Dashboard – Operational Request Form</h1></div>
+        <span class="field">12 tháng gần nhất <i data-i="down"></i></span>
+        <span class="field">Tất cả bộ phận <i data-i="down"></i></span>
+        <a class="btn" href="#list"><i data-i="list"></i>Xem danh sách</a>
+        <a class="btn primary soon"><i data-i="plus"></i>Tạo yêu cầu</a>
+      </div>
+      <div class="kpis" data-fill="kpis"></div>
+      <div class="g2">
+        <div class="card"><h3>Trạng thái yêu cầu</h3><span class="sub">Yêu cầu tạo trong kỳ đã chọn</span><div data-fill="donut"></div></div>
+        <div class="card"><h3>Xu hướng theo tháng</h3><span class="sub">Số yêu cầu tạo mới và hoàn thành</span><div data-fill="monthly"></div></div>
+      </div>
+      <div class="g2 rev">
+        <div class="card"><h3>Tồn đọng theo bước</h3><span class="sub">3.074 yêu cầu đang mở, mọi thời kỳ</span><div data-fill="stages"></div></div>
+        <div class="card"><h3>Tuổi tồn đọng</h3><span class="sub">Tính từ ngày tạo yêu cầu</span><div data-fill="aging"></div></div>
+      </div>
+      <div class="g2 rev">
+        <div class="card"><h3>Theo bộ phận</h3><span class="sub">Bấm vào số để mở danh sách tương ứng</span>
+          <table class="tbl num"><thead><tr><th>Bộ phận</th><th>Đã tạo</th><th>Hoàn thành</th><th>Trong hạn</th><th>Quá hạn</th><th>Từ chối/Hủy</th><th>Tồn đọng</th></tr></thead><tbody data-fill="departments"></tbody></table>
+        </div>
+        <div class="card"><h3>Người đang giữ nhiều việc nhất</h3><span class="sub">Số yêu cầu đang chờ xử lý</span><div data-fill="approvers"></div></div>
+      </div>
+      <div class="card" style="margin-top:16px"><h3>Cần chú ý</h3><span class="sub">Yêu cầu quá hạn lâu nhất</span><ul class="attention" data-fill="attention"></ul></div>
+    </section>
+
+    <!-- ============ LIST / SUMMARY ============ -->
+    <section data-screen="list">
+      <div class="head">
+        <div class="grow"><div class="crumb">Quy trình <i data-i="chev"></i> Operational Request</div><h1>Danh sách yêu cầu</h1></div>
+        <a class="btn"><i data-i="download"></i>Xuất Excel</a>
+        <a class="btn primary soon"><i data-i="plus"></i>Tạo yêu cầu</a>
+      </div>
+      <div class="chips">
+        <span class="chip on">Tất cả · 4.122</span><span class="chip">Đang mở · 3.074</span><span class="chip">Quá hạn · 2.631</span><span class="chip">Hoàn thành · 987</span><span class="chip">Từ chối/Hủy · 61</span><span class="chip">Treo &gt; 365 ngày · 1.809</span>
+      </div>
+      <div class="row" style="margin-bottom:12px">
+        <span class="field wide"><i data-i="search"></i>Tìm theo mã, tiêu đề, barcode…</span>
+        <span class="field">Bước: tất cả <i data-i="down"></i></span>
+        <span class="field">Bộ phận: tất cả <i data-i="down"></i></span>
+        <span class="field">Từ ngày <i data-i="down"></i></span>
+        <span class="field"><i data-i="filter"></i>Bộ lọc khác</span>
+      </div>
+      <div class="card tablecard">
+        <div class="scroll"><table class="tbl" style="min-width:1080px">
+          <thead><tr><th>Mã</th><th>Nội dung</th><th>BP</th><th>Người lập</th><th>Bước hiện tại</th><th>Người xử lý</th><th>Ngày tạo</th><th>Hạn</th><th>Trạng thái</th></tr></thead>
+          <tbody data-fill="requests"></tbody>
+        </table></div>
+        <div class="foot"><span class="grow">Hiển thị 1–12 trong 4.122 yêu cầu</span><span class="btn"><i data-i="back"></i></span><span>Trang 1 / 344</span><span class="btn"><i data-i="chev"></i></span></div>
+      </div>
+    </section>
+
+    <!-- ============ DETAIL ============ -->
+    <section data-screen="detail">
+      <div class="head">
+        <div class="grow">
+          <a class="crumb" href="#list"><i data-i="back"></i> Danh sách yêu cầu</a>
+          <h1><span class="code">FI-2026-0412</span> &nbsp;Chuyển 240 lốp 205/55R16 sang Yusen để kiểm tra lại ngoại quan</h1>
+          <div class="row" style="margin-top:8px"><span class="pill bad">Quá hạn 12 ngày</span><span class="pill warn">Bước 5/8 · PIC nhập kết quả</span><span class="sub">Người xử lý: Nguyễn Văn Hải</span></div>
+        </div>
+        <a class="btn"><i data-i="ext"></i>Mở trên iWorkflow hiện tại</a>
+      </div>
+      <div class="card" style="margin-bottom:16px" data-fill="stepper"></div>
+      <div class="detail">
+        <div class="stack">
+          <div class="card"><h3>Thông tin yêu cầu</h3><span class="sub">Dữ liệu từ biểu mẫu gốc</span><div data-fill="info"></div>
+            <p style="margin-top:14px"><span class="sub">Lý do</span><br>Phát hiện vết xước ở hông lốp trên một số sản phẩm của lô 2611A, cần chuyển toàn bộ lô sang kho Yusen để kiểm tra lại ngoại quan 100%.</p></div>
+          <div class="card"><h3>Kết quả xử lý</h3><span class="sub">PIC nhập sau khi kho xác nhận</span><p class="sub">Chưa có kết quả – đang chờ PIC nhập số lượng OK / NG.</p></div>
+          <div class="card"><h3>Tệp đính kèm</h3><span class="sub">2 tệp</span><div data-fill="files"></div></div>
+          <div class="approve"><i data-i="lock"></i><p><b>Khu vực phê duyệt</b> – hiện chỉ xem. Thao tác vẫn thực hiện trên iWorkflow hiện tại; các nút dưới đây sẽ mở ở giai đoạn 2.</p>
+            <span class="btn primary soon">Phê duyệt</span><span class="btn soon">Yêu cầu sửa</span><span class="btn soon">Từ chối</span></div>
+        </div>
+        <div class="card"><h3>Lịch sử xử lý</h3><span class="sub">8 bước theo quy trình</span><div data-fill="history"></div></div>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="shared.js"></script>
+</body>
+</html>

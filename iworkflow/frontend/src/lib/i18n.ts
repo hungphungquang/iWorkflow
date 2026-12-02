@@ -36,6 +36,18 @@ export function fmtHours(h: number, l: Locale) {
   return l === "vi" ? `${fmtNum(abs / 24, l, 1)} ngày` : `${fmtNum(abs / 24, l, 1)} days`;
 }
 
+/** "3 ngày trước" / "3 days ago" — coarse relative time for activity hints. */
+export function fmtAgo(iso: string, l: Locale, now = Date.now()) {
+  const minutes = Math.max(0, (now - new Date(iso).getTime()) / 60_000);
+  const rtf = new Intl.RelativeTimeFormat(intlTag(l), { numeric: "auto" });
+  if (minutes < 60) return rtf.format(-Math.max(1, Math.round(minutes)), "minute");
+  if (minutes < 24 * 60) return rtf.format(-Math.round(minutes / 60), "hour");
+  const days = minutes / (24 * 60);
+  if (days < 30) return rtf.format(-Math.round(days), "day");
+  if (days < 365) return rtf.format(-Math.round(days / 30), "month");
+  return rtf.format(-Math.round(days / 365), "year");
+}
+
 /** Terms shared by navigation, top bar and the four dashboards. */
 export const common = {
   vi: {
@@ -60,8 +72,25 @@ export const common = {
       groupSystem: "Hệ thống",
       admin: "Quản trị",
       migration: "Chuyển đổi hệ cũ",
-      footer: "Wireframe · dữ liệu mẫu",
-      footerProd: "Xem trước · dữ liệu iw_prod (chỉ đọc)",
+      footer: "Dữ liệu mẫu (demo)",
+      footerProd: "Dữ liệu iw_prod · chỉ xem",
+      overview: "Tổng quan chung",
+      inbox: "Việc chờ tôi duyệt",
+      groupProcess: "Quy trình",
+      groupOther: "Khác",
+      otherProcesses: "Quy trình khác",
+      otherHint: "Bạn và phòng chưa có thao tác trong 12 tháng",
+      dashboard: "Dashboard",
+      list: "Danh sách yêu cầu",
+      create: "Tạo yêu cầu",
+      pending: "Chờ phê duyệt",
+      soon: "GĐ 2",
+      soonTitle: "Sẽ có ở giai đoạn 2",
+      byMe: "Bạn",
+      byDept: "Phòng",
+      lookup: "Tra cứu hồ sơ",
+      menu: "Mở menu",
+      closeMenu: "Đóng menu",
     },
     top: {
       search: "Tìm trong toàn bộ nội dung hồ sơ…  (Ctrl + K)",
@@ -73,6 +102,9 @@ export const common = {
       plus1d: "+1 ngày",
       reset: "Khôi phục dữ liệu mẫu",
       language: "Ngôn ngữ",
+      signOut: "Đăng xuất",
+      dataAt: "Dữ liệu iw_prod lúc",
+      reload: "Tải lại từ iw_prod",
     },
     state: { running: "Đang xử lý", completed: "Hoàn tất", rejected: "Từ chối", cancelled: "Đã hủy" } as Record<CaseState, string>,
     due: { overdue: "Quá hạn", dueSoon: "Sắp đến hạn", normal: "Trong hạn" } as Record<DueStatus, string>,
@@ -103,8 +135,25 @@ export const common = {
       groupSystem: "System",
       admin: "Administration",
       migration: "Legacy migration",
-      footer: "Wireframe · sample data",
-      footerProd: "Preview · iw_prod data (read-only)",
+      footer: "Sample data (demo)",
+      footerProd: "iw_prod data · view only",
+      overview: "Overview",
+      inbox: "Awaiting my approval",
+      groupProcess: "Processes",
+      groupOther: "Other",
+      otherProcesses: "Other processes",
+      otherHint: "No activity by you or your department in 12 months",
+      dashboard: "Dashboard",
+      list: "Requests",
+      create: "New request",
+      pending: "Pending approval",
+      soon: "Phase 2",
+      soonTitle: "Coming in phase 2",
+      byMe: "You",
+      byDept: "Dept",
+      lookup: "Case lookup",
+      menu: "Open menu",
+      closeMenu: "Close menu",
     },
     top: {
       search: "Search all case content…  (Ctrl + K)",
@@ -116,6 +165,9 @@ export const common = {
       plus1d: "+1 day",
       reset: "Reset sample data",
       language: "Language",
+      signOut: "Sign out",
+      dataAt: "iw_prod data as of",
+      reload: "Reload from iw_prod",
     },
     state: { running: "In progress", completed: "Completed", rejected: "Rejected", cancelled: "Cancelled" } as Record<CaseState, string>,
     due: { overdue: "Overdue", dueSoon: "Due soon", normal: "On track" } as Record<DueStatus, string>,

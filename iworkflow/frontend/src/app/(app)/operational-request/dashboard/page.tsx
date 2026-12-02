@@ -95,7 +95,8 @@ export default function OperationalRequestDashboard() {
         <div className="grid gap-x-8 border-b border-slate-200 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <section aria-label={t.dashboard.stagesTitle} className="min-w-0 py-5">
             <div className="mb-1 flex items-center justify-between gap-2"><h2 className="text-sm font-semibold text-slate-900">{t.dashboard.stagesTitle}</h2><Badge tone="amber">{number(summary.backlog)}</Badge></div>
-            <p className="mb-5 text-xs leading-5 text-slate-500">{t.dashboard.backlogScope(number(summary.backlog))}</p>
+            <p className="text-xs leading-5 text-slate-500">{t.dashboard.backlogScope(number(summary.backlog))}</p>
+            <p className="mb-5 text-xs leading-5 text-slate-600">{t.dashboard.backlogSplit(number(summary.backlogInPeriod), date(summary.since), number(summary.backlog - summary.backlogInPeriod), summary.backlogOldest ? date(summary.backlogOldest) : "-")}</p>
             <HBarChart locale={intlTag(locale)} labelWidth="13rem" data={summary.backlogStages.filter(({ stage, value }) => value || stage !== "unknown").map(({ stage, value }) => ({
               label: t.stages[stage], value, href: queueLink({ status: "open", stage, since: "" }), tone: stage === "result" ? "red" : stage === "approval" || stage === "resultApproval" ? "violet" : "blue",
             }))} />
