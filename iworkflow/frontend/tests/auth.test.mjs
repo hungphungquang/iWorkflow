@@ -33,7 +33,7 @@ test("processes: own activity first (newest first), then department-only, rest g
     "4m": { mine: "2026-11-01T00:00:00Z", mineCount: 2, deptCount: 0 },
   });
   assert.deepEqual(ids(recent), ["4m", "operational-request", "uniform-request"]);
-  assert.deepEqual(ids(other), ["working-standard"]);
+  assert.deepEqual(ids(other), ["working-standard", "laptop-takeout"]);
 });
 
 test("processes: no activity puts everything into the other group", () => {
@@ -48,6 +48,8 @@ test("processes: sub-process keys and detail routes map to their process", () =>
   assert.equal(processIdByKey("WS_assessment"), undefined);
   assert.equal(processOfPath("/4m/cases/4M-001"), "4m");
   assert.equal(processOfPath("/uniform-request/dashboard"), "uniform-request");
+  assert.equal(processIdByKey("Laptop_Takeout"), "laptop-takeout");
+  assert.equal(processOfPath("/laptop-takeout/dashboard"), "laptop-takeout");
   assert.equal(processOfPath("/4mx"), undefined);
 });
 

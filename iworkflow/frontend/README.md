@@ -46,6 +46,35 @@ The current BPMN (v11) has up to 6 steps: requester → direct supervisor (only 
 
 Run the focused checks with `npm run test:uniform-request`, then `npm run lint` and `npm run build`.
 
+## Take-out Laptop
+
+`Laptop_Takeout` handles requests to take a laptop or important information out of the company, and the matching return. The workspace at `/laptop-takeout` and the dashboard at `/laptop-takeout/dashboard` follow the same VI/EN switch, source toggle and read-only production rules as Working Standard. Shared labels are in `src/lib/i18n-laptop-takeout.ts`.
+
+The current BPMN (v8) has 8 steps:
+
+1. The requester submits the form.
+2. The section manager approves. Sections in `LAPTOP_LEADER_SECTIONS` use the leader (`LANH_DAO`); all others use the representative (`DAI_DIEN`).
+3. IT checks the request (candidate group `iw_it`; any IT staff member can take the task).
+4. The IT manager (151A) approves.
+5. The laptop is out. The requester enters the return date and confirms that the devices were returned and no data was left.
+6. to 8. The manager, IT and the IT manager confirm the return.
+
+Approvers can approve, request a revision or reject; revise and reject need a comment.
+
+- The snapshot covers requests started in the last 12 months plus all older unfinished ones (read-only). The form fields come from the eForm variables (`Laptop_*`, with `_ISO8601` dates). Checkboxes are stored as 0/1. The return date falls back to `CORE#DATA` for older cases.
+- **Out** means approved and waiting at step 5. **Expired, not returned** means out, and today in Vietnam time is after "Period To". **Due soon** means the last day is today or within the next 7 days (`LAPTOP_DUE_SOON_DAYS`). These counts cover every open request regardless of start date.
+- The dashboard opens with a "laptops currently out" section:
+  - out, expired, due soon, within period, approving and return-checking counts
+  - how long the expired cases have been overdue
+  - out and expired counts per section
+  - the most overdue laptops, each linking to the workspace filtered on `status=returnOverdue`
+  - the due-soon list
+
+  The rest of the dashboard follows the Uniform layout: cohort status, trend, backlog, aging, information types and methods, sections, approvers.
+- Demo mode stores fictional requests in `iw.laptop-takeout.v1` in browser storage. Use the actor selector to test every step. New codes continue the `<SECTION>-<year>-NNN` sequence. Step deadlines are 2 days. Demo validation requires the Bitlocker confirmation and at least one information type and one method.
+
+Run the focused checks with `npm run test:laptop-takeout`, then `npm run lint` and `npm run build`.
+
 ## Sign-in and navigation
 
 - Users sign in with their Windows (AD) account over LDAPS, using the same flow as the legacy iWorkflow: bind with the service account, look up `sAMAccountName`, then bind as the user. The `DOMAIN\` prefix and the `@domain` suffix are accepted. The session is an HMAC-signed `iw_session` cookie (12 h by default).

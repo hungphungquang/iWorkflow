@@ -68,7 +68,7 @@ Mỗi lần deploy, script kiểm tra các biến bắt buộc đã có trong fi
 cd iworkflow\frontend
 npx tsc --noEmit
 npm run lint
-npm run test:auth; npm run test:working-standard; npm run test:operational-request; npm run test:uniform-request
+npm run test:auth; npm run test:working-standard; npm run test:operational-request; npm run test:uniform-request; npm run test:laptop-takeout
 ```
 
 Nên commit trước khi deploy. Nếu working tree còn thay đổi chưa commit, script sẽ cảnh báo và gắn nhãn revision `<sha>-dirty` vào image.

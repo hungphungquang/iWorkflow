@@ -9,6 +9,7 @@
     "test:working-standard": "node --test tests/working-standard.test.mjs",
     "test:operational-request": "node --test tests/operational-request.test.mjs",
     "test:uniform-request": "node --test tests/uniform-request.test.mjs",
+    "test:laptop-takeout": "node --test tests/laptop-takeout.test.mjs",
     "test:auth": "node --test tests/auth.test.mjs",
     "lint": "eslint"
   },

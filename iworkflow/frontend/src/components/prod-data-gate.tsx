@@ -31,7 +31,7 @@ const M = {
 /** In iw_prod read-only mode: loads the snapshot once and holds the page until the real data is in. */
 export function ProdDataGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const loadsOwnData = pathname.startsWith("/working-standard") || pathname.startsWith("/operational-request") || pathname.startsWith("/uniform-request");
+  const loadsOwnData = pathname.startsWith("/working-standard") || pathname.startsWith("/operational-request") || pathname.startsWith("/uniform-request") || pathname.startsWith("/laptop-takeout");
   const status = useProdStatus();
   const locale = useLocale();
   const t = useMessages(M);

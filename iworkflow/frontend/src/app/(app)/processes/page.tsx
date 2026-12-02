@@ -37,6 +37,10 @@ export default function ProcessesPage() {
                     <Link href="/uniform-request" className="block text-sm font-medium text-blue-700 hover:underline">
                       {p.name}
                     </Link>
+                  ) : p.key === "Laptop_Takeout" ? (
+                    <Link href="/laptop-takeout" className="block text-sm font-medium text-blue-700 hover:underline">
+                      {p.name}
+                    </Link>
                   ) : p.key === "Process4MChange" ? (
                     <Link href="/processes/4m" className="block truncate text-sm font-medium text-blue-700 hover:underline">
                       {p.name} → phân tích

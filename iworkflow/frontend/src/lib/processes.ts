@@ -1,8 +1,8 @@
 // Processes available in the new UI and how the sidebar orders them by recent activity.
 // Kept free of imports so it runs on both client and server and can be unit-tested in isolation.
 
-export type ProcessId = "4m" | "working-standard" | "operational-request" | "uniform-request";
-export type ProcessIcon = "gauge" | "clipboard" | "package" | "shirt";
+export type ProcessId = "4m" | "working-standard" | "operational-request" | "uniform-request" | "laptop-takeout";
+export type ProcessIcon = "gauge" | "clipboard" | "package" | "shirt" | "laptop";
 
 export type ProcessDef = {
   id: ProcessId;
@@ -37,6 +37,7 @@ export const PROCESSES: ProcessDef[] = [
     prefix: "/operational-request",
   },
   { id: "uniform-request", name: "Company Uniform", icon: "shirt", keys: ["Uniform_Request"], dashboard: "/uniform-request/dashboard", list: "/uniform-request", prefix: "/uniform-request" },
+  { id: "laptop-takeout", name: "Take-out Laptop", icon: "laptop", keys: ["Laptop_Takeout"], dashboard: "/laptop-takeout/dashboard", list: "/laptop-takeout", prefix: "/laptop-takeout" },
 ];
 
 export const processIdByKey = (key: string): ProcessId | undefined => PROCESSES.find((p) => p.keys.includes(key))?.id;

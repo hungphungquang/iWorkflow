@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, ChevronDown, ChevronRight, ClipboardCheck, FlaskConical, Gauge, Home, Inbox, Layers, PackageCheck, Search, Shirt, X } from "lucide-react";
+import { BarChart3, ChevronDown, ChevronRight, ClipboardCheck, FlaskConical, Gauge, Home, Inbox, Laptop, Layers, PackageCheck, Search, Shirt, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { openTasks } from "@/lib/fourm-case";
 import { common, fmtAgo, fmtDateTime, useLocale, useMessages } from "@/lib/i18n";
@@ -11,7 +11,7 @@ import { orderProcesses, PROCESSES, processOfPath, type ProcessDef, type Process
 import { useSession } from "@/lib/session-client";
 import { READ_ONLY, useDb, useProdStatus } from "@/lib/store";
 
-const ICONS: Record<ProcessIcon, LucideIcon> = { gauge: Gauge, clipboard: ClipboardCheck, package: PackageCheck, shirt: Shirt };
+const ICONS: Record<ProcessIcon, LucideIcon> = { gauge: Gauge, clipboard: ClipboardCheck, package: PackageCheck, shirt: Shirt, laptop: Laptop };
 
 // Mobile drawer state, shared with the topbar's menu button.
 let drawerOpen = false;
