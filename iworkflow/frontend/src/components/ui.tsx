@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { AlertTriangle, Sparkles, Target, type LucideIcon } from "lucide-react";
 
 export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
   return (
@@ -113,3 +114,30 @@ export function Field({ label, children, span = 1, required }: { label: string; 
 }
 
 export const inputClass = "w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none";
+
+// Semantic tones for narrative fields: problem (amber) -> change (green) -> goal (blue).
+export const calloutTones = {
+  warning: { box: "border-amber-400 bg-amber-50", label: "text-amber-800", text: "text-amber-950", input: "border-amber-300 focus:border-amber-500", icon: AlertTriangle },
+  hope: { box: "border-emerald-500 bg-emerald-50", label: "text-emerald-800", text: "text-emerald-950", input: "border-emerald-300 focus:border-emerald-500", icon: Sparkles },
+  goal: { box: "border-blue-500 bg-blue-50", label: "text-blue-800", text: "text-blue-950", input: "border-blue-300 focus:border-blue-500", icon: Target },
+} satisfies Record<string, { box: string; label: string; text: string; input: string; icon: LucideIcon }>;
+
+export type CalloutTone = keyof typeof calloutTones;
+
+export function toneInputClass(tone: CalloutTone) {
+  return `w-full rounded-md border bg-white px-2.5 py-1.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none ${calloutTones[tone].input}`;
+}
+
+export function ToneField({ label, tone, children, required }: { label: string; tone: CalloutTone; children: ReactNode; required?: boolean }) {
+  const s = calloutTones[tone];
+  const Icon = s.icon;
+  return (
+    <label className={`flex flex-col gap-1.5 rounded-md border-l-4 px-3 py-2 md:col-span-4 ${s.box}`}>
+      <span className={`flex items-center gap-1.5 text-xs font-semibold ${s.label}`}>
+        <Icon className="h-3.5 w-3.5" /> {label}
+        {required && <span className="text-red-500">*</span>}
+      </span>
+      {children}
+    </label>
+  );
+}

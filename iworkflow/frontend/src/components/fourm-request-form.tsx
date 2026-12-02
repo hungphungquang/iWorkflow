@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ArrowRight, Paperclip, Plus, Trash2, X } from "lucide-react";
-import { Badge, Card, Field, buttonClass, inputClass } from "@/components/ui";
+import { Badge, Card, Field, ToneField, buttonClass, inputClass, toneInputClass } from "@/components/ui";
 import { classOptions, relatedSectionColumns, sections } from "@/lib/fourm";
 import { emptyRow, sectionLabel, sectionShort, type RelatedRow, type RequestData } from "@/lib/fourm-case";
 import { useMessages, type Locale } from "@/lib/i18n";
@@ -165,15 +165,15 @@ export function FourMRequestForm({
             <Field label="Expected change date" span={2} required>
               <input type="date" value={d.expectedDate} onChange={(e) => set("expectedDate", e.target.value)} className={inputClass} />
             </Field>
-            <Field label="Current Situation" span={4} required>
-              <textarea rows={3} value={d.situation} onChange={(e) => set("situation", e.target.value)} className={inputClass} />
-            </Field>
-            <Field label="Detail of Change" span={4} required>
-              <textarea rows={3} value={d.detail} onChange={(e) => set("detail", e.target.value)} className={inputClass} />
-            </Field>
-            <Field label="Purpose" span={4} required>
-              <textarea rows={2} value={d.purpose} onChange={(e) => set("purpose", e.target.value)} className={inputClass} />
-            </Field>
+            <ToneField label="Current Situation" tone="warning" required>
+              <textarea rows={3} value={d.situation} onChange={(e) => set("situation", e.target.value)} className={toneInputClass("warning")} />
+            </ToneField>
+            <ToneField label="Detail of Change" tone="hope" required>
+              <textarea rows={3} value={d.detail} onChange={(e) => set("detail", e.target.value)} className={toneInputClass("hope")} />
+            </ToneField>
+            <ToneField label="Purpose" tone="goal" required>
+              <textarea rows={2} value={d.purpose} onChange={(e) => set("purpose", e.target.value)} className={toneInputClass("goal")} />
+            </ToneField>
             <Field label={t.requester} span={2}>
               <input className={`${inputClass} bg-slate-50`} value={requesterName} readOnly />
             </Field>

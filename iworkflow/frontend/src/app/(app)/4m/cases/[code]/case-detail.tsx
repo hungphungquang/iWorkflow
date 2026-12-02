@@ -6,7 +6,7 @@ import { Bell, BellOff, Check, Copy, Mail, MessageSquare, Paperclip, Send, Share
 import { Avatar, CaseStateBadge, DueBadge, Stepper, VersionTag } from "@/components/fourm-ui";
 import { FourMRequestForm } from "@/components/fourm-request-form";
 import { AttachmentViewer, registerLocalFile } from "@/components/attachment-viewer";
-import { Badge, Card, Field, buttonClass, inputClass } from "@/components/ui";
+import { Badge, Card, Field, buttonClass, calloutTones, inputClass, type CalloutTone } from "@/components/ui";
 import { classOptions, riskFields, stepById, TPPC, type Decision, type SectionRunStatus } from "@/lib/fourm";
 import {
   caseState,
@@ -842,6 +842,19 @@ function Info({ label, children, wide }: { label: string; children: ReactNode; w
   );
 }
 
+function Callout({ label, tone, children }: { label: string; tone: CalloutTone; children: ReactNode }) {
+  const s = calloutTones[tone];
+  const Icon = s.icon;
+  return (
+    <div className={`rounded-md border-l-4 px-3 py-2 md:col-span-2 ${s.box}`}>
+      <dt className={`flex items-center gap-1.5 text-xs font-semibold ${s.label}`}>
+        <Icon className="h-3.5 w-3.5" /> {label}
+      </dt>
+      <dd className={`mt-1 whitespace-pre-wrap text-sm ${s.text}`}>{children || <span className="text-slate-400">—</span>}</dd>
+    </div>
+  );
+}
+
 function RequestInfo({ c }: { c: FourMCase }) {
   const { t: m, locale } = useT();
   return (
@@ -858,15 +871,15 @@ function RequestInfo({ c }: { c: FourMCase }) {
           </span>
         </Info>
         <Info label="Expected change date">{c.expectedDate ? fmtDate(`${c.expectedDate}T03:00:00Z`, locale) : ""}</Info>
-        <Info label="Current Situation" wide>
+        <Callout label="Current Situation" tone="warning">
           {c.situation}
-        </Info>
-        <Info label="Detail of Change" wide>
+        </Callout>
+        <Callout label="Detail of Change" tone="hope">
           {c.detail}
-        </Info>
-        <Info label="Purpose" wide>
+        </Callout>
+        <Callout label="Purpose" tone="goal">
           {c.purpose}
-        </Info>
+        </Callout>
       </dl>
     </Card>
   );
