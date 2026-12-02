@@ -14,8 +14,8 @@ function load(file) {
 
 const {
   LAPTOP_ERRORS, LAPTOP_INFO, LAPTOP_IT_GROUP, LAPTOP_IT_MANAGER, LAPTOP_METHODS, LAPTOP_OPEN_STAGES, LAPTOP_TASKS, applyLaptopAction, buildLaptopDemo,
-  createLaptopRequest, isLaptopReturnDueSoon, isLaptopReturnOverdue, laptopCanAct, laptopChecksFrom, laptopDaysPastPeriod, laptopDecision,
-  laptopExpectedAssignee, laptopFlag, laptopInputFrom, laptopNeedsLeader, laptopReachedIndex, laptopStatus, laptopTaskStatus, summarizeLaptop,
+  createLaptopRequest, isLaptopDueByYearEnd, isLaptopReturnDueSoon, isLaptopReturnOverdue, laptopCanAct, laptopChecksFrom, laptopDaysPastPeriod, laptopDecision,
+  laptopExpectedAssignee, laptopFlag, laptopInputFrom, laptopNeedsLeader, laptopReachedIndex, laptopStatus, laptopTaskStatus, laptopYear, laptopYears, summarizeLaptop,
 } = load("laptop-takeout.ts");
 const { laptopErrorText, laptopTakeoutMessages } = load("i18n-laptop-takeout.ts");
 const now = "2026-11-05T09:00:00.000Z";
@@ -162,6 +162,42 @@ test("dashboard counts laptops out and lists expired ones most overdue first", (
   assert.deepEqual(plain(outstanding.departments), [{ name: "ENG", out: 3, expired: 2 }, { name: "ExtCal", out: 2, expired: 1 }]);
   const extCal = summarizeLaptop(snapshot, 12, "ExtCal").outstanding;
   assert.deepEqual([extCal.out, extCal.expired, extCal.dueSoon], [2, 1, 1]);
+});
+
+test("start years follow Vietnam time; a year view scopes the cohort, months and backlog to that year", () => {
+  assert.equal(laptopYear("2025-12-31T16:59:59.000Z"), 2025);
+  assert.equal(laptopYear("2025-12-31T17:00:00.000Z"), 2026);
+  assert.ok(Number.isNaN(laptopYear("")));
+  const snapshot = buildLaptopDemo();
+  assert.deepEqual(plain(laptopYears(snapshot)), [2026, 2025]);
+  const year = summarizeLaptop(snapshot, { year: 2026 });
+  assert.equal(year.since, "2025-12-31T17:00:00.000Z");
+  assert.equal(year.until, snapshot.loadedAt);
+  assert.deepEqual([year.started, year.backlog, year.monthly.length, year.monthly.at(-1).key], [14, 12, 11, "2026-11"]);
+  assert.deepEqual([year.outstanding.out, year.outstanding.expired], [4, 2]);
+  const previous = summarizeLaptop(snapshot, { year: 2025 });
+  assert.deepEqual([previous.started, previous.backlog, previous.monthly.length, previous.until], [1, 1, 12, "2025-12-31T16:59:59.999Z"]);
+  assert.deepEqual(plain(previous.outstanding.expiredList.map((request) => request.code)), ["ENG-2025-054"]);
+  // Recent months keep every unfinished request, whatever its start year.
+  assert.equal(summarizeLaptop(snapshot, 3).outstanding.out, 5);
+});
+
+test("yearly summary and the year-end push on the current year's backlog", () => {
+  const snapshot = buildLaptopDemo();
+  snapshot.requests = snapshot.requests.map((request) => request.code === "ENG-2026-045" ? { ...request, periodTo: "2027-01-15" } : request);
+  const { yearly, yearEnd } = summarizeLaptop(snapshot, { year: 2026 });
+  assert.deepEqual(plain(yearly), [
+    { year: 2026, started: 14, completed: 1, closed: 1, pending: 12, out: 4, expired: 2, completionRate: 1 / 14 * 100 },
+    { year: 2025, started: 1, completed: 0, closed: 0, pending: 1, out: 1, expired: 1, completionRate: 0 },
+  ]);
+  assert.deepEqual(plain(yearEnd), {
+    year: 2026, lastDay: "2026-12-31", daysLeft: 56, pending: 12, out: 4, expired: 2, dueByYearEnd: 1, carryOver: 1,
+    approving: 5, returnChecking: 3, earlier: 1, earlierExpired: 1,
+  });
+  assert.equal(summarizeLaptop({ ...snapshot, loadedAt: "2026-12-31T10:00:00.000Z" }).yearEnd.daysLeft, 0);
+  assert.equal(isLaptopDueByYearEnd({ stage: "return", periodTo: "2026-12-31" }, now), true);
+  assert.equal(isLaptopDueByYearEnd({ stage: "return", periodTo: "2026-11-04" }, now), false);
+  assert.equal(isLaptopDueByYearEnd({ stage: "managerReturn", periodTo: "2026-12-01" }, now), false);
 });
 
 test("vi/en messages cover every stage, step, check box and error", () => {

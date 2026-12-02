@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Activity, ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, CalendarClock, CalendarCheck, CheckCheck, Clock3, Database, FileText, FlaskConical, Inbox, Laptop, ListChecks, Loader2, RefreshCw, ShieldCheck, Stamp, TimerOff, TriangleAlert, Undo2, XCircle } from "lucide-react";
+import { Activity, ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, CalendarClock, CalendarCheck, CalendarRange, CheckCheck, Clock3, Database, FileText, FlaskConical, History, Inbox, Laptop, ListChecks, Loader2, RefreshCw, ShieldCheck, Stamp, Target, TimerOff, TriangleAlert, Undo2, XCircle } from "lucide-react";
 import { ColumnChart, Donut, HBarChart } from "@/components/charts";
 import { Badge, PageHeader, buttonClass, inputClass } from "@/components/ui";
 import {
-  LAPTOP_APPROVAL_STAGES, LAPTOP_DUE_SOON_DAYS, LAPTOP_IT_GROUP, LAPTOP_OPEN_STAGES, LAPTOP_RETURN_CHECK_STAGES, laptopDaysPastPeriod, sortLaptopDepartments, summarizeLaptop,
-  type DepartmentSort, type DepartmentSortKey, type LaptopOpenStage, type LaptopRequest, type LaptopStatus,
+  LAPTOP_APPROVAL_STAGES, LAPTOP_DUE_SOON_DAYS, LAPTOP_IT_GROUP, LAPTOP_OPEN_STAGES, LAPTOP_RETURN_CHECK_STAGES, laptopDaysPastPeriod, laptopYear, laptopYears, sortLaptopDepartments, summarizeLaptop,
+  type DepartmentSort, type DepartmentSortKey, type LaptopOpenStage, type LaptopPeriod, type LaptopRequest, type LaptopStatus,
 } from "@/lib/laptop-takeout";
 import { useLaptopTakeoutData } from "@/lib/laptop-takeout-store";
 import { fmtDate, fmtDateTime, fmtNum, intlTag, useLocale, useMessages } from "@/lib/i18n";
@@ -26,10 +26,17 @@ export default function LaptopTakeoutDashboard() {
   const day = (value: string) => value ? fmtDate(`${value}T00:00:00+07:00`, locale) : "—";
   const params = useSearchParams();
   const { mode, setMode, snapshot, loading, error, reload } = useLaptopTakeoutData(params.get("source"));
-  const [months, setMonths] = useState<3 | 6 | 12>(12);
+  const [period, setPeriod] = useState(params.get("period") || "");
   const [department, setDepartment] = useState(params.get("department") || "");
   const [departmentSort, setDepartmentSort] = useState<DepartmentSort | null>(null);
-  const summary = snapshot ? summarizeLaptop(snapshot, months, department) : null;
+  // The current start year is the default view: the year-end push works through this year's backlog first.
+  const currentYear = snapshot ? laptopYear(snapshot.loadedAt) : NaN;
+  const years = snapshot ? laptopYears(snapshot) : [];
+  const periodValue = period || String(currentYear);
+  const recent = /^m(3|6|12)$/.exec(periodValue);
+  const selectedPeriod: LaptopPeriod = recent ? Number(recent[1]) as 3 | 6 | 12 : { year: Number(periodValue) };
+  const summary = snapshot ? summarizeLaptop(snapshot, selectedPeriod, department) : null;
+  const scope = summary?.year != null ? t.dashboard.scopeYear(summary.year) : t.dashboard.scopeAll;
   const departments = [...new Set(snapshot?.requests.map((request) => request.department) ?? [])].sort();
   const departmentName = (value: string) => value === "—" || !value ? t.common.unknown : value;
   const name = (id: string) => id === LAPTOP_IT_GROUP ? t.common.itGroup : snapshot?.people.find((person) => person.id === id)?.name || id || t.common.unknown;
@@ -44,12 +51,22 @@ export default function LaptopTakeoutDashboard() {
   const maxOut = Math.max(1, ...(outstanding?.departments.map((unit) => unit.out) ?? []));
   const percent = (value: number, total: number) => total ? `${number(value / total * 100, value === total || !value ? 0 : 1)}%` : "-";
 
-  /** Workspace link; `since` defaults to the cohort start, pass "" for backlog views that span every period. */
+  /**
+   * Workspace link scoped like the dashboard: the selected start year, or the cohort start for recent months.
+   * Pass `since: ""` for backlog views (in a year view they stay on that year), `year`/`since` to override.
+   */
   function queueLink(filters: Record<string, string> = {}) {
-    const values: Record<string, string> = { source: mode, status: "all", since: summary?.since ?? "", department, ...filters };
+    const scoped: Record<string, string> = summary?.year != null ? { year: String(summary.year) } : { since: summary?.since ?? "" };
+    const values: Record<string, string> = { source: mode, status: "all", ...scoped, department, ...filters };
     const query = new URLSearchParams(Object.entries(values).filter(([, value]) => value));
     return `/laptop-takeout?${query}`;
   }
+  const yearLink = (year: number | string, filters: Record<string, string> = {}) => queueLink({ year: String(year), since: "", ...filters });
+  const yearEnd = summary?.yearEnd;
+  const yearlyTotal = summary?.yearly.reduce((total, row) => ({
+    started: total.started + row.started, completed: total.completed + row.completed, closed: total.closed + row.closed,
+    pending: total.pending + row.pending, out: total.out + row.out, expired: total.expired + row.expired,
+  }), { started: 0, completed: 0, closed: 0, pending: 0, out: 0, expired: 0 });
 
   return (
     <>
@@ -62,12 +79,15 @@ export default function LaptopTakeoutDashboard() {
 
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4 border-y border-slate-200 py-3">
         <div className="flex flex-wrap items-end gap-3">
-          <label className="block text-xs text-slate-500">{t.dashboard.period}<select aria-label={t.dashboard.periodLabel} value={months} onChange={(event) => setMonths(Number(event.target.value) as 3 | 6 | 12)} className={`${inputClass} mt-1 block w-40`}>{([3, 6, 12] as const).map((count) => <option key={count} value={count}>{t.dashboard.recentMonths(count)}</option>)}</select></label>
+          <label className="block text-xs text-slate-500">{t.dashboard.period}<select aria-label={t.dashboard.periodLabel} value={periodValue} onChange={(event) => setPeriod(event.target.value)} className={`${inputClass} mt-1 block w-44`}>
+            <optgroup label={t.dashboard.years}>{years.map((value) => <option key={value} value={String(value)}>{t.dashboard.yearOption(value)}{value === currentYear ? ` · ${t.dashboard.yearly.current.toLowerCase()}` : ""}</option>)}</optgroup>
+            <optgroup label={t.dashboard.recent}>{([3, 6, 12] as const).map((count) => <option key={count} value={`m${count}`}>{t.dashboard.recentMonths(count)}</option>)}</optgroup>
+          </select></label>
           <label className="block min-w-0 text-xs text-slate-500">{t.common.department}<select aria-label={t.dashboard.departmentLabel} value={department} onChange={(event) => setDepartment(event.target.value)} className={`${inputClass} mt-1 block max-w-full sm:w-56`}><option value="">{t.common.allDepartments}</option>{departments.map((unit) => <option key={unit} value={unit}>{departmentName(unit)}</option>)}</select></label>
         </div>
         {!READ_ONLY && (
           <div className="flex rounded-md border border-slate-300 bg-white p-0.5" role="group" aria-label={t.dashboard.sourceLabel}>
-            {([["iw_prod", t.common.production], ["demo", t.common.demo]] as const).map(([source, label]) => <button key={source} type="button" aria-pressed={mode === source} onClick={() => { setMode(source); setDepartment(""); }} className={`rounded px-3 py-1.5 text-xs font-medium ${mode === source ? "bg-slate-800 text-white" : "text-slate-600 hover:bg-slate-100"}`}>{label}</button>)}
+            {([["iw_prod", t.common.production], ["demo", t.common.demo]] as const).map(([source, label]) => <button key={source} type="button" aria-pressed={mode === source} onClick={() => { setMode(source); setDepartment(""); setPeriod(""); }} className={`rounded px-3 py-1.5 text-xs font-medium ${mode === source ? "bg-slate-800 text-white" : "text-slate-600 hover:bg-slate-100"}`}>{label}</button>)}
           </div>
         )}
       </div>
@@ -75,13 +95,39 @@ export default function LaptopTakeoutDashboard() {
       <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-500">
         <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">{mode === "iw_prod" ? <Database className="h-3.5 w-3.5 text-emerald-600" /> : <FlaskConical className="h-3.5 w-3.5 text-amber-600" />}{mode === "iw_prod" ? t.common.readOnly : t.common.demoData}</span>
         {snapshot && <span>{t.common.updated(date(snapshot.loadedAt, true))}</span>}
-        {summary && snapshot && <span>{t.dashboard.createdRange(date(summary.since), date(snapshot.loadedAt))}</span>}
+        {summary && snapshot && <span>{t.dashboard.createdRange(date(summary.since), date(summary.until))}</span>}
       </div>
 
-      {loading ? <div role="status" className="flex items-center justify-center gap-2 py-24 text-sm text-slate-600"><Loader2 className="h-5 w-5 animate-spin" />{t.dashboard.loading}</div> : error ? <div role="alert" className="border-l-4 border-red-500 bg-red-50 p-5 text-sm text-red-800"><p>{t.common.loadError}</p><button type="button" className={`${buttonClass()} mt-3`} onClick={reload}><RefreshCw className="h-4 w-4" />{t.common.retry}</button></div> : summary && snapshot && outstanding ? <>
+      {loading ? <div role="status" className="flex items-center justify-center gap-2 py-24 text-sm text-slate-600"><Loader2 className="h-5 w-5 animate-spin" />{t.dashboard.loading}</div> : error ? <div role="alert" className="border-l-4 border-red-500 bg-red-50 p-5 text-sm text-red-800"><p>{t.common.loadError}</p><button type="button" className={`${buttonClass()} mt-3`} onClick={reload}><RefreshCw className="h-4 w-4" />{t.common.retry}</button></div> : summary && snapshot && outstanding && yearEnd ? <>
+        {summary.year === yearEnd.year && <section aria-labelledby="laptop-year-end-title" className="mb-6 rounded-lg border border-amber-300 bg-amber-50/50 p-4 md:p-5">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 id="laptop-year-end-title" className="inline-flex items-center gap-2 text-base font-semibold text-slate-900"><Target className="h-5 w-5 text-amber-600" />{t.dashboard.yearEnd.title(yearEnd.year)}</h2>
+              <p className="mt-1 text-sm text-slate-700">{yearEnd.pending ? <Link href={yearLink(yearEnd.year, { status: "open" })} className="font-medium text-blue-700 hover:underline">{t.dashboard.yearEnd.pending(number(yearEnd.pending), yearEnd.year)}</Link> : <span className="inline-flex items-center gap-1.5 text-emerald-700"><ShieldCheck className="h-4 w-4" />{t.dashboard.yearEnd.done(yearEnd.year)}</span>}</p>
+            </div>
+            <Badge tone={yearEnd.daysLeft <= 31 ? "amber" : "gray"}>{t.dashboard.yearEnd.daysLeft(number(yearEnd.daysLeft), day(yearEnd.lastDay))}</Badge>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
+            {[
+              { key: "expired", label: t.dashboard.yearEnd.expired, hint: t.dashboard.yearEnd.expiredHint, value: yearEnd.expired, icon: TimerOff, tone: yearEnd.expired ? "text-red-600" : "text-emerald-700", frame: yearEnd.expired ? "border-red-300 bg-white" : "border-slate-200 bg-white", status: "returnOverdue" },
+              { key: "dueByYearEnd", label: t.dashboard.yearEnd.dueByYearEnd, hint: t.dashboard.yearEnd.dueByYearEndHint(day(yearEnd.lastDay)), value: yearEnd.dueByYearEnd, icon: CalendarClock, tone: yearEnd.dueByYearEnd ? "text-amber-700" : "text-slate-700", frame: "border-slate-200 bg-white", status: "dueByYearEnd" },
+              { key: "approving", label: t.dashboard.yearEnd.approving, hint: t.dashboard.yearEnd.approvingHint, value: yearEnd.approving, icon: Stamp, tone: "text-violet-700", frame: "border-slate-200 bg-white", status: "approving" },
+              { key: "returnChecking", label: t.dashboard.yearEnd.returnChecking, hint: t.dashboard.yearEnd.returnCheckingHint, value: yearEnd.returnChecking, icon: Undo2, tone: "text-slate-800", frame: "border-slate-200 bg-white", status: "returnChecking" },
+            ].map(({ key, label, hint, value, icon: Icon, tone, frame, status }) => <Link key={key} href={yearLink(yearEnd.year, { status })} className={`min-w-0 rounded-lg border p-3 transition-colors hover:border-blue-400 focus-visible:outline-2 focus-visible:outline-blue-500 ${frame}`}>
+              <span className="flex items-start gap-1.5 text-xs leading-4 text-slate-500"><Icon className="mt-0.5 h-3.5 w-3.5 shrink-0" />{label}</span>
+              <span className={`mt-2 block text-3xl font-semibold tabular-nums ${tone}`}>{number(value)}</span>
+              <span className="mt-2 block break-words text-[11px] leading-4 text-slate-500">{hint}</span>
+            </Link>)}
+          </div>
+          {(yearEnd.carryOver > 0 || yearEnd.earlier > 0) && <div className="mt-3 space-y-1 text-xs leading-5 text-slate-600">
+            {yearEnd.carryOver > 0 && <p className="flex items-start gap-1.5"><CalendarCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />{t.dashboard.yearEnd.carryOver(number(yearEnd.carryOver), yearEnd.year + 1)}</p>}
+            {yearEnd.earlier > 0 && <Link href={yearLink(`before-${yearEnd.year}`, { status: "open" })} className="flex items-start gap-1.5 text-amber-800 hover:underline"><History className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t.dashboard.yearEnd.earlier(number(yearEnd.earlier), number(yearEnd.earlierExpired), yearEnd.year)}</Link>}
+          </div>}
+        </section>}
+
         <section aria-labelledby="laptop-out-title" className="mb-6 rounded-lg border border-slate-200 bg-white p-4 md:p-5">
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <div><h2 id="laptop-out-title" className="inline-flex items-center gap-2 text-base font-semibold text-slate-900"><Laptop className="h-5 w-5 text-blue-600" />{t.dashboard.outTitle}</h2><p className="mt-1 text-xs leading-5 text-slate-500">{t.dashboard.outScope}</p></div>
+            <div><h2 id="laptop-out-title" className="inline-flex items-center gap-2 text-base font-semibold text-slate-900"><Laptop className="h-5 w-5 text-blue-600" />{t.dashboard.outTitle}</h2><p className="mt-1 text-xs leading-5 text-slate-500">{t.dashboard.outScope(scope)}</p></div>
             {outstanding.expired > 0 && <Badge tone="red">{t.dashboard.expiredShare(percent(outstanding.expired, outstanding.out))}</Badge>}
           </div>
 
@@ -170,13 +216,46 @@ export default function LaptopTakeoutDashboard() {
           </section>}
         </section>
 
+        <section aria-labelledby="laptop-yearly-title" className="mb-6 rounded-lg border border-slate-200 bg-white p-4 md:p-5">
+          <h2 id="laptop-yearly-title" className="inline-flex items-center gap-2 text-base font-semibold text-slate-900"><CalendarRange className="h-5 w-5 text-slate-600" />{t.dashboard.yearly.title}</h2>
+          <p className="mb-3 mt-1 text-xs leading-5 text-slate-500">{t.dashboard.yearly.scope}</p>
+          <div className="overflow-x-auto"><table className="w-full min-w-[46rem] text-left text-xs">
+            <thead className="border-y border-slate-200 bg-slate-100/60 text-slate-500"><tr>
+              {(["year", "started", "completed", "closed", "pending", "out", "expired", "completion"] as const).map((key) => <th key={key} scope="col" className={`px-2 py-2 font-medium ${key === "year" ? "" : "text-right"}`}>{t.dashboard.yearly.columns[key]}</th>)}
+            </tr></thead>
+            <tbody className="divide-y divide-slate-100">{summary.yearly.map((row) => {
+              const active = summary.year === row.year;
+              const cell = (value: number, status: string, tone = "") => <td className={`px-2 py-2.5 text-right tabular-nums ${value ? tone : "text-slate-400"}`}><Link href={yearLink(row.year, { status })} className="hover:underline">{number(value)}</Link></td>;
+              return <tr key={row.year} className={active ? "bg-blue-50/70" : "hover:bg-slate-50"}>
+                <th scope="row" className="px-2 py-2.5 font-medium">
+                  <button type="button" aria-pressed={active} title={t.dashboard.yearly.select(row.year)} aria-label={t.dashboard.yearly.select(row.year)} onClick={() => setPeriod(String(row.year))} className={`inline-flex items-center gap-2 whitespace-nowrap rounded hover:underline focus-visible:outline-2 focus-visible:outline-blue-500 ${active ? "text-blue-800" : "text-blue-700"}`}>
+                    {row.year}{row.year === currentYear && <Badge tone="blue">{t.dashboard.yearly.current}</Badge>}
+                  </button>
+                </th>
+                {cell(row.started, "all", "text-slate-800")}
+                {cell(row.completed, "completed", "text-emerald-700")}
+                {cell(row.closed, "closed", "text-slate-600")}
+                {cell(row.pending, "open", "font-medium text-amber-700")}
+                {cell(row.out, "out", "text-blue-700")}
+                {cell(row.expired, "returnOverdue", "font-semibold text-red-600")}
+                <td className="px-2 py-2.5 text-right tabular-nums text-slate-700">{row.completionRate === null ? "-" : `${number(row.completionRate, 1)}%`}</td>
+              </tr>;
+            })}</tbody>
+            {yearlyTotal && summary.yearly.length > 1 && <tfoot className="border-t-2 border-slate-200 font-semibold text-slate-800"><tr>
+              <th scope="row" className="px-2 py-2.5">{t.dashboard.yearly.total}</th>
+              {([["started", "all"], ["completed", "completed"], ["closed", "closed"], ["pending", "open"], ["out", "out"], ["expired", "returnOverdue"]] as const).map(([key, status]) => <td key={key} className="px-2 py-2.5 text-right tabular-nums"><Link href={queueLink({ year: "", since: "", status })} className="hover:underline">{number(yearlyTotal[key])}</Link></td>)}
+              <td className="px-2 py-2.5 text-right tabular-nums">{yearlyTotal.started ? `${number(yearlyTotal.completed / yearlyTotal.started * 100, 1)}%` : "-"}</td>
+            </tr></tfoot>}
+          </table></div>
+        </section>
+
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
           {[
             { label: t.dashboard.started, value: number(summary.started), hint: t.dashboard.startedHint, icon: FileText, tone: "text-slate-900", href: queueLink() },
             { label: t.dashboard.completed, value: number(summary.completed), hint: t.dashboard.completedHint, icon: CheckCheck, tone: "text-emerald-700", href: queueLink({ status: "completed" }) },
             { label: t.dashboard.pending, value: number(summary.pending), hint: t.dashboard.pendingHint, icon: Activity, tone: "text-amber-700", href: queueLink({ status: "open" }) },
             { label: t.dashboard.overdue, value: number(summary.overdue), hint: t.dashboard.overdueHint, icon: TriangleAlert, tone: summary.overdue ? "text-red-600" : "text-emerald-700", href: queueLink({ status: "overdue" }) },
-            { label: t.dashboard.closed, value: number(summary.rejected + summary.cancelled), hint: t.dashboard.closedHint(number(summary.rejected), number(summary.cancelled)), icon: XCircle, tone: "text-slate-700", href: queueLink({ status: summary.rejected >= summary.cancelled ? "rejected" : "cancelled" }) },
+            { label: t.dashboard.closed, value: number(summary.rejected + summary.cancelled), hint: t.dashboard.closedHint(number(summary.rejected), number(summary.cancelled)), icon: XCircle, tone: "text-slate-700", href: queueLink({ status: "closed" }) },
             { label: t.dashboard.average, value: summary.averageDays === null ? "-" : t.dashboard.days(number(summary.averageDays, 1)), hint: t.dashboard.averageHint, icon: Clock3, tone: "text-slate-900", href: queueLink({ status: "completed" }) },
           ].map(({ label, value, hint, icon: Icon, tone, href }) => <Link key={label} href={href} className="min-w-0 rounded-lg border border-slate-200 bg-white p-3 transition-colors hover:border-blue-300 focus-visible:outline-2 focus-visible:outline-blue-500"><span className="flex min-h-9 items-start gap-1.5 text-xs leading-4 text-slate-500"><Icon className="mt-0.5 h-3.5 w-3.5 shrink-0" />{label}</span><span className={`mt-2 block break-words text-2xl font-semibold ${tone}`}>{value}</span><span className="mt-2 block break-words text-[11px] leading-4 text-slate-500">{hint}</span></Link>)}
         </div>
@@ -200,7 +279,7 @@ export default function LaptopTakeoutDashboard() {
         <div className="grid gap-x-8 border-b border-slate-200 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <section aria-label={t.dashboard.stagesTitle} className="min-w-0 py-5">
             <div className="mb-1 flex items-center justify-between gap-2"><h2 className="text-sm font-semibold text-slate-900">{t.dashboard.stagesTitle}</h2><Badge tone="amber">{number(summary.backlog)}</Badge></div>
-            <p className="mb-5 text-xs leading-5 text-slate-500">{t.dashboard.backlogScope(number(summary.backlog))}</p>
+            <p className="mb-5 text-xs leading-5 text-slate-500">{t.dashboard.backlogScope(number(summary.backlog), scope)}</p>
             <HBarChart locale={intlTag(locale)} labelWidth="15rem" data={summary.backlogStages.filter(({ stage, value }) => value || (LAPTOP_OPEN_STAGES as readonly string[]).includes(stage)).map(({ stage, value }) => ({
               label: t.stages[stage], value, href: queueLink({ status: "open", stage, since: "" }),
               tone: stage === "return" ? "red" : LAPTOP_APPROVAL_STAGES.includes(stage as LaptopOpenStage) ? "violet" : LAPTOP_RETURN_CHECK_STAGES.includes(stage as LaptopOpenStage) ? "green" : stage === "unknown" ? "amber" : "blue",
@@ -209,7 +288,7 @@ export default function LaptopTakeoutDashboard() {
           </section>
           <section aria-label={t.dashboard.aging} className="min-w-0 py-5">
             <div className="mb-1 flex items-center justify-between gap-2"><h2 className="text-sm font-semibold text-slate-900">{t.dashboard.aging}</h2><Badge tone="red">{number(summary.backlogOverdue)} {t.common.overdue.toLowerCase()}</Badge></div>
-            <p className="mb-5 text-xs leading-5 text-slate-500">{t.dashboard.agingScope}</p>
+            <p className="mb-5 text-xs leading-5 text-slate-500">{t.dashboard.agingScope(scope)}</p>
             <HBarChart locale={intlTag(locale)} labelWidth="7rem" data={summary.aging.map((group, index) => ({ label: t.aging[index], value: group.value, tone: index >= 3 ? "red" : index === 2 ? "amber" : "green" }))} />
           </section>
         </div>
@@ -230,7 +309,7 @@ export default function LaptopTakeoutDashboard() {
         <div className="grid gap-x-8 border-b border-slate-200 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <section aria-label={t.dashboard.departments} className="min-w-0 py-5">
             <h2 className="text-sm font-semibold text-slate-900">{t.dashboard.departments}</h2>
-            <p className="mb-2 mt-1 text-xs leading-5 text-slate-500">{t.dashboard.departmentHint}</p>
+            <p className="mb-2 mt-1 text-xs leading-5 text-slate-500">{t.dashboard.departmentHint(scope)}</p>
             <p className="mb-3 min-h-5 text-xs leading-5 text-slate-500">{departmentSort ? `${columns.find((column) => column.key === departmentSort.key)?.label} · ${departmentSort.direction === "asc" ? t.dashboard.ascending : t.dashboard.descending}` : t.dashboard.defaultPriority}</p>
             <div className="overflow-x-auto"><table className="w-full min-w-[34rem] text-left text-xs">
               <thead className="border-y border-slate-200 bg-slate-100/60 text-slate-500"><tr>{columns.map(({ key, label }) => {
@@ -255,7 +334,7 @@ export default function LaptopTakeoutDashboard() {
           </section>
           <section aria-label={t.dashboard.approvers} className="min-w-0 py-5">
             <h2 className="text-sm font-semibold text-slate-900">{t.dashboard.approvers}</h2>
-            <p className="mb-5 mt-1 text-xs leading-5 text-slate-500">{t.dashboard.approversHint}</p>
+            <p className="mb-5 mt-1 text-xs leading-5 text-slate-500">{t.dashboard.approversHint(scope)}</p>
             {summary.approvers.length ? <HBarChart locale={intlTag(locale)} labelWidth="10rem" data={summary.approvers.slice(0, 10).map((approver) => ({ label: name(approver.id), value: approver.pending, tone: approver.overdue ? "red" : "violet", href: queueLink({ status: "open", assignee: approver.id, since: "" }) }))} /> : <p className="py-8 text-center text-sm text-slate-500">{t.dashboard.noApprovers}</p>}
           </section>
         </div>

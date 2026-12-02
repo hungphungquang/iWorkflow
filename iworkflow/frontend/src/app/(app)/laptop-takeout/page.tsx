@@ -7,8 +7,9 @@ import { AlertTriangle, BarChart3, Check, CheckCheck, ChevronLeft, ChevronRight,
 import { Badge, PageHeader, buttonClass, inputClass } from "@/components/ui";
 import { fileKind } from "@/lib/file-types";
 import {
-  applyLaptopAction, createLaptopRequest, isLaptopOut, isLaptopOverdue, isLaptopReturnDueSoon, isLaptopReturnOverdue, isLaptopStale, LAPTOP_APPROVAL_STAGES, LAPTOP_DEMO_SECTIONS,
+  applyLaptopAction, createLaptopRequest, isLaptopDueByYearEnd, isLaptopOut, isLaptopOverdue, isLaptopReturnDueSoon, isLaptopReturnOverdue, isLaptopStale, LAPTOP_APPROVAL_STAGES, LAPTOP_DEMO_SECTIONS,
   LAPTOP_INFO, LAPTOP_IT_GROUP, LAPTOP_METHODS, LAPTOP_OPEN_STAGES, LAPTOP_RETURN_CHECK_STAGES, laptopCanAct, laptopDaysPastPeriod, laptopInputFrom, laptopNeedsLeader, laptopReachedIndex, laptopStatus,
+  laptopYear, laptopYears,
   type LaptopAction, type LaptopForm, type LaptopInfoKey, type LaptopMethodKey, type LaptopOpenStage, type LaptopPerson, type LaptopRequest, type LaptopStatus,
 } from "@/lib/laptop-takeout";
 import { fmtDate, fmtDateTime, fmtNum, useLocale, useMessages } from "@/lib/i18n";
@@ -44,6 +45,7 @@ function LaptopTakeoutWorkspace() {
   const [stage, setStage] = useState(params.get("stage") || "");
   const [department, setDepartment] = useState(params.get("department") || "");
   const [since, setSince] = useState(params.get("since") || "");
+  const [year, setYear] = useState(params.get("year") || "");
   const [assignee, setAssignee] = useState(params.get("assignee") || "");
   const [onlyMine, setOnlyMine] = useState(false);
   const [actor, setActor] = useState("lap-eng-1");
@@ -73,6 +75,13 @@ function LaptopTakeoutWorkspace() {
     ].join(" "))]));
   }, [requests, people]);
   const needle = normalize(query.trim());
+  // `year` is a start year ("2026") or every year before one ("before-2026").
+  const matchesYear = (request: LaptopRequest) => {
+    if (!year) return true;
+    const started = laptopYear(request.startedAt);
+    const before = /^before-(\d{4})$/.exec(year);
+    return before ? started < Number(before[1]) : started === Number(year);
+  };
   const matchesStatus = (request: LaptopRequest) => {
     switch (status) {
       case "all": return true;
@@ -82,13 +91,15 @@ function LaptopTakeoutWorkspace() {
       case "inPeriod": return laptopStatus(request) === "open" && isLaptopOut(request) && !isLaptopReturnOverdue(request, now);
       case "returnOverdue": return isLaptopReturnOverdue(request, now);
       case "dueSoon": return isLaptopReturnDueSoon(request, now);
+      case "dueByYearEnd": return isLaptopDueByYearEnd(request, now);
+      case "closed": return laptopStatus(request) === "rejected" || laptopStatus(request) === "cancelled";
       case "approving": return laptopStatus(request) === "open" && (request.stage === "request" || LAPTOP_APPROVAL_STAGES.includes(request.stage as LaptopOpenStage));
       case "returnChecking": return laptopStatus(request) === "open" && LAPTOP_RETURN_CHECK_STAGES.includes(request.stage as LaptopOpenStage);
       default: return laptopStatus(request) === status;
     }
   };
   const filtered = requests.filter((request) => {
-    if (!matchesStatus(request)) return false;
+    if (!matchesStatus(request) || !matchesYear(request)) return false;
     if (stage && request.stage !== stage) return false;
     if (department && request.department !== department) return false;
     if (since && (Date.parse(request.startedAt) < Date.parse(since) || Date.parse(request.startedAt) > Date.parse(now))) return false;
@@ -102,9 +113,11 @@ function LaptopTakeoutWorkspace() {
   const currentPage = Math.min(page, pages - 1);
   const visible = filtered.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
   const selected = filtered.find((request) => request.id === selectedId) ?? (creating ? undefined : visible[0]);
-  const open = requests.filter((request) => laptopStatus(request) === "open");
+  const open = requests.filter((request) => laptopStatus(request) === "open" && matchesYear(request));
   const departments = [...new Set(requests.map((request) => request.department))].sort();
   const stageOptions = [...LAPTOP_OPEN_STAGES, "unknown" as const];
+  const currentYear = laptopYear(now);
+  const years = snapshot ? laptopYears(snapshot) : [];
 
   function resetSelection() {
     setSelectedId("");
@@ -120,6 +133,7 @@ function LaptopTakeoutWorkspace() {
     setStage("");
     setDepartment("");
     setSince("");
+    setYear("");
     setAssignee("");
     setOnlyMine(false);
   }
@@ -214,13 +228,22 @@ function LaptopTakeoutWorkspace() {
               <select aria-label={t.common.status} className={inputClass} value={status} onChange={(event) => { setStatus(event.target.value); resetSelection(); }}>
                 <option value="all">{t.common.allStatuses}</option>
                 {(["open", "completed", "rejected", "cancelled"] as LaptopStatus[]).map((value) => <option key={value} value={value}>{t.statuses[value]}</option>)}
+                <option value="closed">{t.dashboard.closed}</option>
                 <option value="overdue">{t.common.overdue}</option><option value="stale">{t.common.stale}</option>
                 <option value="out">{t.common.out}</option><option value="inPeriod">{t.dashboard.inPeriod}</option><option value="returnOverdue">{t.common.returnOverdue}</option><option value="dueSoon">{t.common.dueSoon}</option>
+                {Number.isFinite(currentYear) && <option value="dueByYearEnd">{t.queue.dueByYearEnd(currentYear)}</option>}
                 <option value="approving">{t.dashboard.approving}</option><option value="returnChecking">{t.dashboard.returnChecking}</option>
               </select>
               <select aria-label={t.common.department} className={inputClass} value={department} onChange={(event) => { setDepartment(event.target.value); resetSelection(); }}><option value="">{t.common.allDepartments}</option>{departments.map((value) => <option key={value} value={value}>{departmentName(value)}</option>)}</select>
             </div>
-            <select aria-label={t.common.stage} className={`${inputClass} mb-3`} value={stage} onChange={(event) => { setStage(event.target.value); resetSelection(); }}><option value="">{t.common.allStages}</option>{stageOptions.map((value) => <option key={value} value={value}>{t.stages[value]}</option>)}</select>
+            <div className="mb-3 grid grid-cols-2 gap-2">
+              <select aria-label={t.queue.year} className={inputClass} value={year} onChange={(event) => { setYear(event.target.value); resetSelection(); }}>
+                <option value="">{t.queue.allYears}</option>
+                {years.map((value) => <option key={value} value={String(value)}>{t.queue.yearOption(value)}</option>)}
+                {years.some((value) => value < currentYear) && <option value={`before-${currentYear}`}>{t.queue.beforeYear(currentYear)}</option>}
+              </select>
+              <select aria-label={t.common.stage} className={inputClass} value={stage} onChange={(event) => { setStage(event.target.value); resetSelection(); }}><option value="">{t.common.allStages}</option>{stageOptions.map((value) => <option key={value} value={value}>{t.stages[value]}</option>)}</select>
+            </div>
             {mode === "demo" && <div className="mb-3 space-y-2 border-b border-slate-200 pb-3"><label className="block text-xs text-slate-500">{t.queue.actor}<select aria-label={t.queue.actor} className={`${inputClass} mt-1`} value={actor} onChange={(event) => { setActor(event.target.value); setNotice(""); setPage(0); }}>{people.map((person) => <option key={person.id} value={person.id}>{person.name}{person.role ? ` (${t.roles[person.role]})` : ""}</option>)}</select></label><label className="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={onlyMine} onChange={(event) => { setOnlyMine(event.target.checked); resetSelection(); }} />{t.queue.mineOnly}</label></div>}
             <div className="max-h-[36rem] divide-y divide-slate-200 overflow-y-auto border-y border-slate-200">
               {visible.map((request) => {

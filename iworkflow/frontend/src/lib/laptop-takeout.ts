@@ -187,6 +187,32 @@ export function isLaptopReturnDueSoon(request: LaptopRequest, now: string) {
   return days !== null && days <= 0 && days >= -LAPTOP_DUE_SOON_DAYS;
 }
 
+const VN_OFFSET = 7 * 3600000;
+
+/** Calendar year of a timestamp in Vietnam time; NaN without a valid timestamp. */
+export function laptopYear(at: string) {
+  const time = Date.parse(at);
+  return Number.isFinite(time) ? new Date(time + VN_OFFSET).getUTCFullYear() : NaN;
+}
+
+/** A calendar year in Vietnam time: `from` inclusive, `to` exclusive. */
+export function laptopYearRange(year: number) {
+  return { from: new Date(Date.UTC(year, 0, 1) - VN_OFFSET).toISOString(), to: new Date(Date.UTC(year + 1, 0, 1) - VN_OFFSET).toISOString() };
+}
+
+/** Years in which requests were started, plus the current year, newest first. */
+export function laptopYears(snapshot: Pick<LaptopSnapshot, "loadedAt" | "requests">) {
+  const years = new Set(snapshot.requests.map((request) => laptopYear(request.startedAt)).filter(Number.isFinite));
+  years.add(laptopYear(snapshot.loadedAt));
+  return [...years].sort((left, right) => right - left);
+}
+
+/** Still out, not expired yet, and the period of use ends before the end of the current year. */
+export function isLaptopDueByYearEnd(request: LaptopRequest, now: string) {
+  const days = laptopDaysPastPeriod(request, now);
+  return isLaptopOut(request) && days !== null && days <= 0 && request.periodTo <= `${laptopYear(now)}-12-31`;
+}
+
 export function laptopNeedsLeader(section: string) {
   return LAPTOP_LEADER_SECTIONS.includes(section.trim().toUpperCase());
 }
@@ -229,25 +255,40 @@ export function laptopPeriodStart(now: string, months: number) {
 const DAY = 86400000;
 const ageDays = (from: string, now: number) => Math.max(0, (now - Date.parse(from)) / DAY);
 const ASSIGNED_STAGES: LaptopStage[] = [...LAPTOP_APPROVAL_STAGES, ...LAPTOP_RETURN_CHECK_STAGES];
+const vnMonth = (at: string) => { const time = Date.parse(at); return Number.isFinite(time) ? new Date(time + VN_OFFSET).toISOString().slice(0, 7) : ""; };
 
-export function summarizeLaptop(snapshot: LaptopSnapshot, months: 3 | 6 | 12 = 12, department = "") {
+/** Recent months, or one calendar year (Vietnam time) that also scopes the backlog and laptops-out figures. */
+export type LaptopPeriod = 3 | 6 | 12 | { year: number };
+
+export function summarizeLaptop(snapshot: LaptopSnapshot, period: LaptopPeriod = 12, department = "") {
   const now = Date.parse(snapshot.loadedAt);
-  const since = laptopPeriodStart(snapshot.loadedAt, months);
+  const year = typeof period === "object" ? period.year : null;
+  const range = year === null ? null : laptopYearRange(year);
+  const since = range ? range.from : laptopPeriodStart(snapshot.loadedAt, period as number);
+  const end = range ? Math.min(now, Date.parse(range.to) - 1) : now;
+  const until = new Date(end).toISOString();
+  const yearOf = (request: LaptopRequest) => laptopYear(request.startedAt);
   const selected = snapshot.requests.filter((request) => !department || request.department === department);
-  const cohort = selected.filter((request) => Date.parse(request.startedAt) >= Date.parse(since) && Date.parse(request.startedAt) <= now);
+  const cohort = selected.filter((request) => Date.parse(request.startedAt) >= Date.parse(since) && Date.parse(request.startedAt) <= end);
   const withStatus = (list: LaptopRequest[], status: LaptopStatus) => list.filter((request) => laptopStatus(request) === status);
   const completed = withStatus(cohort, "completed");
   const open = withStatus(cohort, "open");
   const overdue = (request: LaptopRequest) => isLaptopOverdue(request, snapshot.loadedAt);
+  const expiredNow = (request: LaptopRequest) => isLaptopReturnOverdue(request, snapshot.loadedAt);
   const durations = completed.map((request) => (Date.parse(request.endedAt) - Date.parse(request.startedAt)) / DAY).filter((days) => Number.isFinite(days) && days >= 0);
-  const start = new Date(since);
-  const monthly = Array.from({ length: months + 1 }, (_, index) => {
+  const currentYear = laptopYear(snapshot.loadedAt);
+  const currentMonth = new Date(now + VN_OFFSET).getUTCMonth();
+  const start = year === null ? new Date(since) : new Date(Date.UTC(year, 0, 1));
+  const monthCount = year === null ? (period as number) + 1 : year === currentYear ? currentMonth + 1 : 12;
+  const monthly = Array.from({ length: monthCount }, (_, index) => {
     const month = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + index, 1));
     const key = month.toISOString().slice(0, 7);
-    return { key, label: `${month.getUTCMonth() + 1}/${String(month.getUTCFullYear()).slice(-2)}`, value: cohort.filter((request) => request.startedAt.slice(0, 7) === key).length, secondary: completed.filter((request) => request.endedAt.slice(0, 7) === key).length };
+    return { key, label: `${month.getUTCMonth() + 1}/${String(month.getUTCFullYear()).slice(-2)}`, value: cohort.filter((request) => vnMonth(request.startedAt) === key).length, secondary: completed.filter((request) => vnMonth(request.endedAt) === key).length };
   });
   const openStages = [...LAPTOP_OPEN_STAGES, "unknown"] as const;
-  const backlog = withStatus(selected, "open").filter((request) => Date.parse(request.startedAt) <= now);
+  // A year view looks at that year's backlog only; a recent-months view keeps every unfinished request.
+  const pool = year === null ? selected : selected.filter((request) => yearOf(request) === year);
+  const backlog = withStatus(pool, "open").filter((request) => Date.parse(request.startedAt) <= now);
   const departments = [...new Set(selected.map((request) => request.department))].map((name) => {
     const started = cohort.filter((request) => request.department === name);
     const pending = withStatus(started, "open");
@@ -276,7 +317,7 @@ export function summarizeLaptop(snapshot: LaptopSnapshot, months: 3 | 6 | 12 = 1
   // Laptops currently outside the company: every open case past the approvals, regardless of when it started.
   const out = backlog.filter(isLaptopOut);
   const pastDays = (request: LaptopRequest) => laptopDaysPastPeriod(request, snapshot.loadedAt) ?? -Infinity;
-  const expired = out.filter((request) => isLaptopReturnOverdue(request, snapshot.loadedAt))
+  const expired = out.filter(expiredNow)
     .sort((left, right) => pastDays(right) - pastDays(left) || left.code.localeCompare(right.code));
   const dueSoon = out.filter((request) => isLaptopReturnDueSoon(request, snapshot.loadedAt))
     .sort((left, right) => left.periodTo.localeCompare(right.periodTo) || left.code.localeCompare(right.code));
@@ -296,8 +337,33 @@ export function summarizeLaptop(snapshot: LaptopSnapshot, months: 3 | 6 | 12 = 1
     })).sort((left, right) => right.expired - left.expired || right.out - left.out || left.name.localeCompare(right.name)),
     expiredList: expired, dueSoonList: dueSoon,
   };
+  // Every start year (department filter only), newest first.
+  const yearly = laptopYears({ loadedAt: snapshot.loadedAt, requests: selected }).map((value) => {
+    const started = selected.filter((request) => yearOf(request) === value);
+    const done = withStatus(started, "completed").length;
+    const pending = withStatus(started, "open");
+    const taken = pending.filter(isLaptopOut);
+    return {
+      year: value, started: started.length, completed: done, closed: withStatus(started, "rejected").length + withStatus(started, "cancelled").length,
+      pending: pending.length, out: taken.length, expired: taken.filter(expiredNow).length, completionRate: started.length ? done / started.length * 100 : null,
+    };
+  });
+  // Year-end push: what is still open from the current year, and what is left over from earlier years.
+  const thisYear = withStatus(selected, "open").filter((request) => yearOf(request) === currentYear);
+  const earlier = withStatus(selected, "open").filter((request) => yearOf(request) < currentYear);
+  const thisYearOut = thisYear.filter(isLaptopOut);
+  const yearEnd = {
+    year: currentYear, lastDay: `${currentYear}-12-31`,
+    daysLeft: Math.max(0, -(laptopDaysPastPeriod({ periodTo: `${currentYear}-12-31` }, snapshot.loadedAt) ?? 0)),
+    pending: thisYear.length, out: thisYearOut.length, expired: thisYearOut.filter(expiredNow).length,
+    dueByYearEnd: thisYearOut.filter((request) => isLaptopDueByYearEnd(request, snapshot.loadedAt)).length,
+    carryOver: thisYearOut.filter((request) => request.periodTo > `${currentYear}-12-31`).length,
+    approving: thisYear.filter((request) => request.stage === "request" || LAPTOP_APPROVAL_STAGES.includes(request.stage as LaptopOpenStage)).length,
+    returnChecking: thisYear.filter((request) => LAPTOP_RETURN_CHECK_STAGES.includes(request.stage as LaptopOpenStage)).length,
+    earlier: earlier.length, earlierExpired: earlier.filter(expiredNow).length,
+  };
   return {
-    since, cohort, started: cohort.length, completed: completed.length, pending: open.length, overdue: open.filter(overdue).length,
+    since, until, year, cohort, started: cohort.length, completed: completed.length, pending: open.length, overdue: open.filter(overdue).length,
     rejected: withStatus(cohort, "rejected").length, cancelled: withStatus(cohort, "cancelled").length,
     completionRate: cohort.length ? completed.length / cohort.length * 100 : null,
     averageDays: durations.length ? durations.reduce((total, days) => total + days, 0) / durations.length : null,
@@ -307,7 +373,7 @@ export function summarizeLaptop(snapshot: LaptopSnapshot, months: 3 | 6 | 12 = 1
     backlog: backlog.length, backlogOverdue: backlog.filter(overdue).length,
     backlogStale: backlog.filter((request) => isLaptopStale(request, snapshot.loadedAt)).length,
     backlogStages: openStages.map((stage) => ({ stage, value: backlog.filter((request) => request.stage === stage).length })),
-    aging,
+    aging, yearly, yearEnd,
   };
 }
 

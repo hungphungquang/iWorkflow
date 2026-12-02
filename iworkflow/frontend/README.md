@@ -61,8 +61,10 @@ The current BPMN (v8) has 8 steps:
 
 Approvers can approve, request a revision or reject; revise and reject need a comment.
 
-- The snapshot covers requests started in the last 12 months plus all older unfinished ones (read-only). The form fields come from the eForm variables (`Laptop_*`, with `_ISO8601` dates). Checkboxes are stored as 0/1. The return date falls back to `CORE#DATA` for older cases.
-- **Out** means approved and waiting at step 5. **Expired, not returned** means out, and today in Vietnam time is after "Period To". **Due soon** means the last day is today or within the next 7 days (`LAPTOP_DUE_SOON_DAYS`). These counts cover every open request regardless of start date.
+- The snapshot covers every request since the process went live (read-only; a few hundred cases), so the yearly statistics are complete. The form fields come from the eForm variables (`Laptop_*`, with `_ISO8601` dates). Checkboxes are stored as 0/1. The return date falls back to `CORE#DATA` for older cases.
+- **Out** means approved and waiting at step 5. **Expired, not returned** means out, and today in Vietnam time is after "Period To". **Due soon** means the last day is today or within the next 7 days (`LAPTOP_DUE_SOON_DAYS`). **Due by year end** means out, not yet expired, and "Period To" is on or before 31/12 of the current year.
+- A request's year is the year it started, in Vietnam time. The dashboard period defaults to the current year; you can also pick another year or the last 3/6/12 months (`?period=2025`, `?period=m12`). In year mode, the out, backlog, aging and approver figures cover only that year's requests. In month mode they cover every open request. The workspace has a start-year filter (`?year=2026` or `?year=before-2026`).
+- When the current year is selected, a year-end priority panel shows that year's backlog: expired, due by 31/12, approving, return checking, cases running into next year, and the backlog left over from earlier years. A yearly table lists started, completed, rejected/cancelled, open, out, expired and the completion rate per year. Each cell links to the filtered workspace.
 - The dashboard opens with a "laptops currently out" section:
   - out, expired, due soon, within period, approving and return-checking counts
   - how long the expired cases have been overdue

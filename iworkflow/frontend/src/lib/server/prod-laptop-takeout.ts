@@ -9,7 +9,8 @@ type ProcessRow = { id: string; start: Date; end: Date | null; reason: string | 
 type TaskRow = { id: string; proc: string; key: string; actor: string | null; start: Date; end: Date | null; due: Date | null; reason: string | null };
 type VariableRow = { proc: string; name: string; text: string | null; bytes: Buffer | null };
 
-const SCOPE = `d.key_ = $1 and (p.start_time_ >= now() - interval '12 months' or p.end_time_ is null)`;
+// Full history: the process has only a few hundred cases, and the dashboard summarises every start year.
+const SCOPE = `d.key_ = $1`;
 const DATE_FIELDS = ["Laptop_TakeOut_Date", "Laptop_Period_From", "Laptop_Period_To", "Laptop_Return_Date"];
 const VARIABLES = [
   "CORE#DATA", "init", "P4MForm_Title", "Laptop_Section", "Laptop_Section_DAI_DIEN", "Laptop_Section_LANH_DAO", "Laptop_Purpose", "Laptop_Location",
