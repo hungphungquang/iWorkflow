@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowRight, BarChart3, Check, CheckCheck, ChevronLeft, ChevronRight, ClipboardCheck, Clock3, Database, Download, FileText, FlaskConical, History, Inbox, Layers3, Loader2, LockKeyhole, RefreshCw, Search, Send, Users } from "lucide-react";
 import { Badge, PageHeader, buttonClass, inputClass } from "@/components/ui";
-import { applyReview, groupReviewCases, isCaseOverdue, reviewAssignee, reviewStageTone as stageTone, type ReviewAction, type ReviewPerson, type StandardReview } from "@/lib/working-standard";
+import { applyReview, caseLastActivity, groupReviewCases, isCaseOverdue, reviewAssignee, reviewStageTone as stageTone, type ReviewAction, type ReviewPerson, type StandardReview } from "@/lib/working-standard";
 import { fmtDateTime, fmtNum, useLocale, useMessages } from "@/lib/i18n";
 import { reviewErrorText, workingStandardMessages } from "@/lib/i18n-working-standard";
 import { reviewDemoStore as demoStore, useWorkingStandardData } from "@/lib/working-standard-store";
@@ -67,7 +67,7 @@ function WorkingStandardQueue() {
     if (status === "open") return item.approvalState === "running";
     if (status === "overdue") return isCaseOverdue(item, now, department);
     return true;
-  });
+  }).sort((left, right) => caseLastActivity(right).localeCompare(caseLastActivity(left)));
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, pages - 1);
   const visible = filtered.slice(currentPage * pageSize, (currentPage + 1) * pageSize);

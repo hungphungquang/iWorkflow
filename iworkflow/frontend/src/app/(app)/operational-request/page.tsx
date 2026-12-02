@@ -75,7 +75,7 @@ function OperationalRequestWorkspace() {
     if (assignee && (state !== "open" || request.assignee !== assignee)) return false;
     if (onlyMine && (state !== "open" || request.assignee !== actor)) return false;
     return !needle || (haystacks.get(request.id) ?? "").includes(needle);
-  });
+  }).sort((left, right) => (right.lastActivityAt || right.startedAt).localeCompare(left.lastActivityAt || left.startedAt));
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, pages - 1);
   const visible = filtered.slice(currentPage * pageSize, (currentPage + 1) * pageSize);

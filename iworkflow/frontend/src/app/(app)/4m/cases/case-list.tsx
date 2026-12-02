@@ -144,6 +144,8 @@ const M = {
 
 type Row = { c: FourMCase; task?: OpenTask; due?: string; hits: SearchHit[] };
 type SortKey = "due" | "updated" | "created" | "code";
+// Direction used when ?dir is absent: timestamps newest first, the rest ascending.
+const DEFAULT_DIR: Record<SortKey, 1 | -1> = { due: 1, updated: -1, created: -1, code: 1 };
 
 const FILTER_KEYS = ["q", "step", "sec", "rsec", "assignee", "cls", "due", "state", "ver", "from", "to", "p2", "p2age"] as const;
 
@@ -162,8 +164,8 @@ export function CaseList() {
   const get = (k: string) => sp.get(k) ?? "";
   const [q, setQ] = useState(get("q"));
   const [viewName, setViewName] = useState<string | null>(null);
-  const sort = (get("sort") || "due") as SortKey;
-  const dir = get("dir") === "desc" ? -1 : 1;
+  const sort = (Object.hasOwn(DEFAULT_DIR, get("sort")) ? get("sort") : "updated") as SortKey;
+  const dir = get("dir") === "desc" ? -1 : get("dir") === "asc" ? 1 : DEFAULT_DIR[sort];
 
   function update(patch: Record<string, string | null>) {
     const next = new URLSearchParams(sp.toString());
@@ -268,7 +270,7 @@ export function CaseList() {
   }
 
   const sortHeader = (k: SortKey, label: string) => (
-    <button className="inline-flex items-center gap-0.5 hover:text-slate-800" onClick={() => update({ sort: k, dir: sort === k && dir === 1 ? "desc" : null })}>
+    <button className="inline-flex items-center gap-0.5 hover:text-slate-800" onClick={() => update({ sort: k, dir: sort === k ? (dir === 1 ? "desc" : "asc") : null })}>
       {label}
       {sort === k && (dir === 1 ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />)}
     </button>

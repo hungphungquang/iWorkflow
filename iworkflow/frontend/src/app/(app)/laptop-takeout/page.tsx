@@ -109,6 +109,7 @@ function LaptopTakeoutWorkspace() {
   });
   // Expired loans are listed most overdue first so the oldest outstanding laptops surface on page one.
   if (status === "returnOverdue") filtered.sort((left, right) => (laptopDaysPastPeriod(right, now) ?? 0) - (laptopDaysPastPeriod(left, now) ?? 0));
+  else filtered.sort((left, right) => (right.lastActivityAt || right.startedAt).localeCompare(left.lastActivityAt || left.startedAt));
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, pages - 1);
   const visible = filtered.slice(currentPage * pageSize, (currentPage + 1) * pageSize);

@@ -99,6 +99,15 @@ export function groupReviewCases(snapshot: ReviewSnapshot): WorkingStandardCase[
   });
 }
 
+/** Latest ISO timestamp touched by any review of the case (start, history event, end). */
+export function caseLastActivity(item: WorkingStandardCase) {
+  let latest = item.parent?.endedAt || item.startedAt;
+  for (const review of item.reviews) {
+    for (const at of [review.startedAt, review.endedAt, ...review.history.map((event) => event.at)]) if (at > latest) latest = at;
+  }
+  return latest;
+}
+
 export function isCaseOverdue(item: WorkingStandardCase, now: string, department = "") {
   return item.reviews.some((review) => (!department || review.department === department) && !review.endedAt && !!review.dueAt && Date.parse(review.dueAt) < Date.parse(now));
 }
