@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
-import { AlertCircle, Loader2, Lock, ShieldCheck } from "lucide-react";
+import { AlertCircle, Loader2, Lock } from "lucide-react";
 import { inputClass } from "@/components/ui";
 
 const MESSAGES: Record<string, string> = {
@@ -66,9 +66,6 @@ export function LoginForm() {
         {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Lock className="h-4 w-4" aria-hidden />}
         {busy ? "Đang xác thực…" : "Đăng nhập"}
       </button>
-      <p className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
-        <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" aria-hidden /> Xác thực qua LDAPS với AD công ty · mật khẩu không được lưu
-      </p>
     </form>
   );
 }
